@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Fredoka, Plus_Jakarta_Sans, Space_Mono } from "next/font/google";
 import ErrorBoundary from "@/components/ErrorBoundary";
+import SmoothScroll from "@/components/SmoothScroll";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
@@ -33,7 +34,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${fredoka.variable} ${plusJakartaSans.variable} ${spaceMono.variable} antialiased`}
     >
       <body>
-        <ErrorBoundary>{children}</ErrorBoundary>
+        <ErrorBoundary>
+          <SmoothScroll>{children}</SmoothScroll>
+        </ErrorBoundary>
         <Toaster />
       </body>
     </html>
