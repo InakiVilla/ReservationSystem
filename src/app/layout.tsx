@@ -3,6 +3,8 @@ import { Fredoka, Plus_Jakarta_Sans, Space_Mono } from "next/font/google";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import SmoothScroll from "@/components/SmoothScroll";
 import { Toaster } from "@/components/ui/sonner";
+import { UserProvider } from "@/components/user-provider";
+import DemoSwitcher from "@/components/demo-switcher";
 import "./globals.css";
 
 const fredoka = Fredoka({
@@ -34,10 +36,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${fredoka.variable} ${plusJakartaSans.variable} ${spaceMono.variable} antialiased`}
     >
       <body>
-        <ErrorBoundary>
-          <SmoothScroll>{children}</SmoothScroll>
-        </ErrorBoundary>
-        <Toaster />
+        <UserProvider>
+          <ErrorBoundary>
+            <SmoothScroll>{children}</SmoothScroll>
+          </ErrorBoundary>
+          
+          {/* Floating UI for your pitch */}
+          <DemoSwitcher />
+          
+          <Toaster />
+        </UserProvider>
       </body>
     </html>
   );
