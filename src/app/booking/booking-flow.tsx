@@ -376,7 +376,42 @@ export default function BookingFlow({ initialFacilityId }: { initialFacilityId: 
                       {chosenFacility.name} · {chosenDate.day} {chosenDate.date} · {totalSlotsCount} Slot(s)
                     </strong>
                   </div>
-                  <button className="ink-button shrink-0" disabled={!readyToReview} onClick={() => setSubmitted(true)}>
+                  <button 
+                    className="ink-button shrink-0" 
+                    disabled={!readyToReview} 
+                    onClick={() => {
+                      const randomId = `USP-08${Math.floor(10 + Math.random() * 90)}-${Math.floor(100 + Math.random() * 900)}`;
+                      
+                      // 1. Build an array of individual court items for the receipt
+                      const activeCourts = Object.entries(selections).filter(([_, slots]) => slots.length > 0);
+                      const bookingItems = activeCourts.map(([court, slots]) => {
+                        const courtNum = court.split("-")[1];
+                        const courtLabel = facilityId === "pickleball" ? `Court ${courtNum}` : chosenFacility.name;
+                        const timeLabels = activeSlots.filter(s => slots.includes(s.id)).map(s => s.time).join(", ");
+                        return { label: courtLabel, time: timeLabels };
+                      });
+
+                      const allSelectedSlotIds = Array.from(new Set(Object.values(selections).flat()));
+                      const finalTimeString = activeSlots.filter(s => allSelectedSlotIds.includes(s.id)).map(s => s.time).join(", ");
+
+                      // 2. Build the main booking object
+                      const newBooking = {
+                        id: randomId,
+                        facility: chosenFacility.name, // ALWAYS just "Pickleball Court" or "Basketball Court"
+                        date: `${chosenDate.day}, ${chosenDate.month} ${chosenDate.date}`,
+                        time: finalTimeString,
+                        location: facilityId === "pickleball" ? "WEST CAMPUS" : "ATHLETICS CENTER",
+                        players: facilityId === "basketball" ? 10 : (4 * activeCourts.length || 4),
+                        status: role === "admin" ? "CONFIRMED" : "PENDING REVIEW",
+                        items: bookingItems // Save the array of specific courts here!
+                      };
+
+                      const existing = JSON.parse(sessionStorage.getItem("demoBookings") || "[]");
+                      sessionStorage.setItem("demoBookings", JSON.stringify([newBooking, ...existing]));
+
+                      setSubmitted(true);
+                    }}
+                  >
                     Send request <ArrowRight size={17} strokeWidth={3} />
                   </button>
                 </div>
