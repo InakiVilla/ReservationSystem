@@ -403,6 +403,8 @@ export default function BookingFlow({ initialFacilityId }: { initialFacilityId: 
                         location: facilityId === "pickleball" ? "WEST CAMPUS" : "ATHLETICS CENTER",
                         players: facilityId === "basketball" ? 10 : (4 * activeCourts.length || 4),
                         status: role === "admin" ? "CONFIRMED" : "PENDING REVIEW",
+                        person: role === "guest" ? "Guest Player" : role === "staff" ? "Staff Member" : role === "board" ? "Board Member" : "Facility Desk",
+                        role: role === "guest" ? "Guest" : role.charAt(0).toUpperCase() + role.slice(1),
                         items: bookingItems // Save the array of specific courts here!
                       };
 
