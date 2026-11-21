@@ -12,8 +12,8 @@ test('the homepage is fully visible with reduced motion on a phone', async ({ pa
   await page.waitForTimeout(1000)
 
   await expect(page.locator('#hero-heading')).toBeVisible()
-  await expect(page.locator('#hero-heading')).toHaveText(/BOOK\s*YOUR COURT\./) // a <br> sits between the words
-  await expect(page.getByRole('heading', { name: 'Book your court.' })).toBeVisible()
+  await expect(page.locator('#hero-heading')).toHaveText(/BOOK\s*YOUR COURT$/) // a <br> sits between the words
+  await expect(page.getByRole('heading', { name: 'Book your court' })).toBeVisible()
 
   const stickers = page.locator('.hero-poster img.hero-sticker')
   await expect(stickers).toHaveCount(4)

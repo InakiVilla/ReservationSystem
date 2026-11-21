@@ -4,11 +4,15 @@ import { useRef } from "react";
 import { useGSAP } from "@gsap/react";
 import { gsap, MOTION_OK, SplitText } from "./gsap";
 
-const LABEL = "Book your court.";
+const LABEL = "Book your court";
+
+/** Sequencing contract: the hero's stickers (and anything else) wait for this window event. */
+const DONE = "hero:headline-done";
 
 /**
- * M1. The poster drop: letters rise out of a mask, then "YOUR" settles from marigold to white.
- * When the drop ends the split is reverted, so the page is left with the original markup.
+ * M1. The poster drop: each line of the headline rises out of its mask in one piece, so the
+ * outline never overlaps a neighbouring letter. When the drop ends the split is reverted, the
+ * page is left with the original markup, and `hero:headline-done` fires.
  */
 export default function HeroHeadline({ id }: { id: string }) {
   const ref = useRef<HTMLHeadingElement>(null);
@@ -18,28 +22,29 @@ export default function HeroHeadline({ id }: { id: string }) {
       const mm = gsap.matchMedia();
       mm.add(MOTION_OK, () => {
         const split = SplitText.create(ref.current!, {
-          // Words stay unbreakable, and the mask keeps room for the heading's text-shadow.
-          type: "chars,words",
-          mask: "chars",
+          type: "words,lines",
+          mask: "lines",
           maskClass: "hero-mask",
           onSplit(self) {
             ref.current?.setAttribute("aria-label", LABEL);
-            gsap.from(
-              self.chars.filter((char) => (char as HTMLElement).closest("em")),
-              { color: "#f5a93b", stagger: 0.03, duration: 0.7, delay: 0.25 },
-            );
-            return gsap.from(self.chars, {
-              yPercent: 110,
-              scale: 0.6,
-              rotate: () => gsap.utils.random(-12, 12),
-              stagger: 0.03,
-              ease: "back.out(2)",
-              duration: 0.7,
-              onComplete: () => self.revert(),
+            return gsap.from(self.words, {
+              yPercent: 105,
+              rotate: 4,
+              stagger: 0.08,
+              duration: 0.8,
+              ease: "power4.out",
+              onComplete: () => {
+                self.revert();
+                window.dispatchEvent(new Event(DONE));
+              },
             });
           },
         });
         return () => split.revert();
+      });
+      // Reduced motion: there is no drop, so the hero is "done" at once.
+      mm.add("(prefers-reduced-motion: reduce)", () => {
+        window.dispatchEvent(new Event(DONE));
       });
       return () => mm.revert();
     },
@@ -50,7 +55,7 @@ export default function HeroHeadline({ id }: { id: string }) {
     <h1 id={id} ref={ref} aria-label={LABEL}>
       BOOK
       <br />
-      <em>YOUR</em> COURT.
+      <em>YOUR</em> COURT
     </h1>
   );
 }

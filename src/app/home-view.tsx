@@ -22,9 +22,7 @@ export default function HomeView({ cards }: { cards: CardSummary[] }) {
       <BrandHeader />
       <main>
         <section className="hero-poster" aria-labelledby="hero-heading">
-          <div className="poster-line poster-line--three" /><div className="poster-line poster-line--four" />
-          <div className="poster-star poster-star--one">✦</div><div className="poster-star poster-star--two">✦</div>
-          <div className="court-ring" aria-hidden="true" /><div className="corner-arc" aria-hidden="true" /><div className="halftone" aria-hidden="true" />
+          <noscript><style>{".hero-sticker{opacity:1!important;animation:none!important}"}</style></noscript>
           <HeroStickers
             stickers={[
               { key: "basketball", src: facilityArt.basketball.src, alt: "Basketball court sticker", className: "hero-sticker--ball" },
@@ -38,7 +36,6 @@ export default function HomeView({ cards }: { cards: CardSummary[] }) {
             <p className="hero-copy">Pick a space, lock a time, and get back to the game. Facility requests are reviewed by campus staff.</p>
             <div className="hero-actions"><a className="ink-button ink-button--hero" href="#facilities">Find a court <ArrowRight size={18} strokeWidth={3} /></a><Link href="/passes" className="hero-text-link">See my bookings <ChevronRight size={17} strokeWidth={3} /></Link></div>
           </div>
-          <p className="hero-serial">USP · Est. 2026<br />Campus playbook</p>
         </section>
 
         <section id="facilities" className="facilities-section"><GravityTrail images={trailPhotos}>
