@@ -1,17 +1,14 @@
 "use client";
 
-import { ArrowRight, CalendarDays, CheckCircle2, ChevronRight, MapPin, Users, Zap } from "lucide-react";
+import { ArrowRight, CalendarDays, CheckCircle2, ChevronRight, MapPin, Users } from "lucide-react";
 import Link from "@/components/motion/TransitionLink";
 import { motion } from "motion/react";
 import BrandHeader from "@/components/BrandHeader";
 import HeroHeadline from "@/components/motion/HeroHeadline";
 import HeroStickers from "@/components/motion/HeroStickers";
 import Image from "next/image";
-import FacilityFan from "@/components/motion/FacilityFan";
-import StickerHeading from "@/components/motion/StickerHeading";
 import BallPile from "@/components/motion/BallPile";
-import GravityTrail from "@/components/motion/GravityTrail";
-import { facilityArt, groupDetail, groupPhoto, trailPhotos } from "@/lib/facility-art";
+import { facilityArt, groupDetail, groupPhoto } from "@/lib/facility-art";
 import { openLabel, type CardSummary } from "@/lib/facility-summary";
 
 const ease: [number, number, number, number] = [0.23, 1, 0.32, 1];
@@ -37,17 +34,31 @@ export default function HomeView({ cards }: { cards: CardSummary[] }) {
           </div>
         </section>
 
-        <section id="facilities" className="facilities-section"><GravityTrail images={trailPhotos}>
-          <motion.div className="section-intro section-intro--split" initial={{ opacity: 0, y: 28 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-80px" }} transition={{ duration: 0.6, ease }}><div><p className="eyebrow"><Zap size={15} fill="currentColor" /> Play your way</p><h2>Choose your<br /><span><StickerHeading stickers={[facilityArt.basketball, facilityArt.volleyball, facilityArt.pickleball, facilityArt.football]}>home court.</StickerHeading></span></h2></div><div className="section-intro__aside"><p>Every booking follows campus operating hours. Weekday courts open from <strong>7:00 PM to 11:00 PM</strong>; weekend times depend on the facility.</p><figure className="intro-photo"><Image src="/photos/pickleball-night.jpg" alt="Pickleball court lit up at night" fill sizes="240px" /></figure></div></motion.div>
-          <FacilityFan>
-            {cards.map((card, index) => (
-              <article key={card.group} className={`facility-card facility-card--${index + 1}`}>
-                <div className="facility-card__media">{groupPhoto[card.group] && <Image className="facility-card__photo" src={groupPhoto[card.group]!} alt="" fill sizes="(max-width: 680px) 330px, (max-width: 980px) 340px, 300px" />}<img className="facility-card__art" src={facilityArt[card.group].src} alt="" /><span className={card.bookable ? "status-sticker" : "status-sticker status-sticker--muted"}>{card.bookable ? openLabel(card.openToday) : "Ask facility staff"}</span></div>
-                <div className="facility-card__body"><div className="facility-card__heading"><p>{groupDetail[card.group].type}</p><h3>{card.name}</h3></div><p className="facility-detail">{groupDetail[card.group].detail}</p><div className="facility-meta"><MapPin size={15} /> {card.location}</div><div className="facility-card__footer"><strong>{card.rateLabel}</strong>{card.href ? <Link className="circle-arrow" href={card.href} aria-label={`Reserve ${card.name}`}><ArrowRight size={18} strokeWidth={3} /></Link> : <span className="facility-note">Ask facility staff</span>}</div></div>
+        <section id="facilities" className="facilities-section">
+          <div className="section-intro section-intro--split">
+            <h2>Choose your<br /><span>home court</span></h2>
+            <p>Every booking follows campus operating hours. Weekday courts open from <strong>7:00 PM to 11:00 PM</strong>; weekend times depend on the facility.</p>
+          </div>
+          <div className="facility-grid">
+            {cards.map((card) => (
+              <article key={card.group} className="facility-card">
+                <div className="facility-card__media">
+                  <Image className="facility-card__photo" src={groupPhoto[card.group]} alt="" fill sizes="(max-width: 680px) 100vw, (max-width: 1180px) 50vw, 25vw" />
+                  <span className={card.bookable ? "status-sticker" : "status-sticker status-sticker--muted"}>{card.bookable ? openLabel(card.openToday) : "Schedule pending"}</span>
+                </div>
+                <div className="facility-card__body">
+                  <span className="facility-card__type">{groupDetail[card.group].type}</span>
+                  <h3>{card.name}</h3>
+                  <p className="facility-detail">{groupDetail[card.group].detail}</p>
+                  <div className="facility-meta"><MapPin size={16} strokeWidth={1.5} /> {card.location}</div>
+                  <div className="facility-card__footer">
+                    <strong>{card.rateLabel}</strong>
+                    {card.href ? <Link className="ink-button ink-button--small" href={card.href}>Reserve</Link> : <span className="facility-note">Ask facility staff</span>}
+                  </div>
+                </div>
               </article>
             ))}
-          </FacilityFan>
-          </GravityTrail>
+          </div>
         </section>
 
         <section className="rules-strip"><motion.div className="rules-strip__tag" initial={{ opacity: 0, y: 22 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5, ease }}>Good to know</motion.div><motion.div initial={{ opacity: 0, y: 22 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5, delay: 0.08, ease }}><CalendarDays size={22} /><p><strong>Book in blocks.</strong> Weekday reservations use two-hour periods.</p></motion.div><motion.div initial={{ opacity: 0, y: 22 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5, delay: 0.16, ease }}><Users size={22} /><p><strong>Campus-first.</strong> Student and staff access is verified at check-in.</p></motion.div><motion.div initial={{ opacity: 0, y: 22 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5, delay: 0.24, ease }}><CheckCircle2 size={22} /><p><strong>Stay updated.</strong> Approved requests may need payment verification.</p></motion.div></section>
