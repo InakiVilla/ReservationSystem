@@ -7,20 +7,20 @@ export type SessionUser = { id: string; email: string; fullName: string; role: U
 
 export const getUser = cache(async (): Promise<SessionUser | null> => {
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return null
+  // getClaims checks the token locally; the proxy already asked the auth server on this request.
+  const { data } = await supabase.auth.getClaims()
+  const claims = data?.claims
+  if (!claims) return null
 
   const { data: profile } = await supabase
     .from('profiles')
     .select('full_name, role')
-    .eq('id', user.id)
+    .eq('id', claims.sub)
     .single()
 
   return {
-    id: user.id,
-    email: user.email ?? '',
+    id: claims.sub,
+    email: typeof claims.email === 'string' ? claims.email : '',
     fullName: profile?.full_name ?? '',
     role: profile?.role ?? 'student',
   }

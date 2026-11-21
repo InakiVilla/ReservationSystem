@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Scratch folders from local tooling, not part of the app.
+    ".superpowers/**",
+    ".remember/**",
     // Vendored from React Bits (shadcn registry). Kept as published.
     "src/components/StickerPeel.tsx",
     "src/components/ClickSpark.tsx",

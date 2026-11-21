@@ -79,7 +79,8 @@ export async function listMyReservations(userId: string): Promise<ReservationVie
 /** Admin queue. RLS returns every reservation to admins and nothing else to anyone. */
 export async function listQueue(filter: "all" | ReservationStatus = "all", q = ""): Promise<QueueItem[]> {
   const supabase = await createClient();
-  let query = supabase.from("reservations").select(SELECT).order("created_at", { ascending: false }).limit(200);
+  // shortcut: search runs in the browser over the newest 1000, move it to the server past that
+  let query = supabase.from("reservations").select(SELECT).order("created_at", { ascending: false }).limit(1000);
   if (filter !== "all") query = query.eq("status", filter);
   const { data, error } = await query;
   if (error) throw new Error(`Could not load the queue: ${error.message}`);
