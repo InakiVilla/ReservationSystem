@@ -19,6 +19,7 @@
     "@base-ui/react": "^1.7.0",
     "@gsap/react": "^2.1.2",
     "@hookform/resolvers": "^5.9.0",
+    "@number-flow/react": "^0.6.2",
     "@supabase/ssr": "^0.12.4",
     "@supabase/supabase-js": "^2.112.3",
     "class-variance-authority": "^0.7.1",

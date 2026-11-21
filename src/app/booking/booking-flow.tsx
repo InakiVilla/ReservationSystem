@@ -9,6 +9,11 @@ import BrandHeader from "@/components/BrandHeader";
 import { fireConfetti } from "@/components/motion/confetti";
 import Sparks from "@/components/motion/Sparks";
 import Image from "next/image";
+import { RadioGroup } from "@base-ui/react/radio-group";
+import { Radio } from "@base-ui/react/radio";
+import { CheckboxGroup } from "@base-ui/react/checkbox-group";
+import { Checkbox } from "@base-ui/react/checkbox";
+import NumberFlow from "@number-flow/react";
 import { groupPhoto } from "@/lib/facility-art";
 import type { AvailabilityRow, FacilityGroup, FacilityRow } from "@/lib/facility-summary";
 import { formatPhp, timeRangeLabel } from "@/lib/format";
@@ -41,6 +46,7 @@ function OrderSummary({
   quote,
   hours,
   role,
+  animated = false,
 }: {
   title: string;
   dateLabel: string;
@@ -48,6 +54,7 @@ function OrderSummary({
   quote: ReturnType<typeof priceQuote>;
   hours: number;
   role: UserRole;
+  animated?: boolean;
 }) {
   return (
     <div className="w-full max-w-md mx-auto my-6 p-5 bg-white border-2 border-black rounded-xl shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] text-left">
@@ -82,7 +89,11 @@ function OrderSummary({
       )}
       <div className="flex justify-between items-center mt-4 pt-4 border-t-2 border-dashed border-gray-300 font-bold text-xl">
         <span>Total due</span>
-        <span>{formatPhp(quote.total)}</span>
+        {animated ? (
+          <NumberFlow value={quote.total} format={{ style: "currency", currency: "PHP", minimumFractionDigits: 2 }} locales="en-US" />
+        ) : (
+          <span>{formatPhp(quote.total)}</span>
+        )}
       </div>
     </div>
   );
@@ -183,13 +194,7 @@ export default function BookingFlow({
     setCourtId(byGroup(next)[0]?.id ?? "");
   };
 
-  const toggleSlot = (start: string) => {
-    if (!court) return;
-    setSelections((prev) => {
-      const picks = prev[court.id] ?? [];
-      return { ...prev, [court.id]: picks.includes(start) ? picks.filter((s) => s !== start) : [...picks, start] };
-    });
-  };
+  const setPicksFor = (facilityId: string, picks: string[]) => setSelections((prev) => ({ ...prev, [facilityId]: picks }));
 
   const submit = (origin: HTMLElement) => {
     const items = Object.entries(selections).flatMap(([facilityId, picks]) =>
@@ -249,51 +254,38 @@ export default function BookingFlow({
                   <div><p className="step-number">01</p><h3>Choose a facility</h3></div>
                   <span className="booking-tip"><CheckCircle2 size={15} /> Availability updates live</span>
                 </div>
-                <div className="facility-choice-row">
+                <RadioGroup aria-label="Facility" value={group} onValueChange={(v) => changeGroup(v as FacilityGroup)} className="facility-choice-row">
                   {GROUPS.map((g) => {
                     const first = byGroup(g)[0];
                     if (!first) return null;
                     const available = first.status === "available";
                     return (
-                      <button
-                        key={g}
-                        disabled={!available}
-                        onClick={() => changeGroup(g)}
-                        className={group === g ? "facility-choice facility-choice--selected" : "facility-choice"}
-                      >
+                      <Radio.Root key={g} value={g} disabled={!available} nativeButton render={<button type="button" />} className="facility-choice">
                         <Image src={groupPhoto[g]} alt="" width={48} height={48} sizes="48px" className="facility-choice__thumb" />
                         <span>{g === "pickleball" ? "Pickleball" : first.name.replace(" Court", "").replace(" Field", "")}</span>
                         {!available && <small>Schedule pending</small>}
-                        {group === g && <CheckCircle2 size={18} fill="#F5A93B" />}
-                      </button>
+                        <Radio.Indicator keepMounted={false}>
+                          <CheckCircle2 size={18} fill="#F5A93B" />
+                        </Radio.Indicator>
+                      </Radio.Root>
                     );
                   })}
-                </div>
+                </RadioGroup>
 
                 {isPickleball && (
                   <div className="mt-4 mb-2 animate-in fade-in slide-in-from-top-2 duration-300">
                     <p className="text-base font-bold text-gray-700 mb-2">Select specific court:</p>
-                    <div className="flex gap-3">
+                    <RadioGroup aria-label="Court" value={court?.id ?? ""} onValueChange={(v) => setCourtId(v as string)} className="court-row">
                       {courts.map((c, i) => {
                         const countOnThisCourt = (selections[c.id] ?? []).length;
                         return (
-                          <button
-                            key={c.id}
-                            onClick={() => setCourtId(c.id)}
-                            className={`px-4 py-2 rounded-lg border-2 border-black font-mono-space text-sm font-bold transition-all ${
-                              court?.id === c.id
-                                ? "bg-amber-400 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] translate-y-[-2px]"
-                                : countOnThisCourt > 0
-                                  ? "bg-amber-100 hover:bg-amber-200"
-                                  : "bg-white hover:bg-gray-50"
-                            }`}
-                          >
+                          <Radio.Root key={c.id} value={c.id} nativeButton render={<button type="button" />} className="court-choice">
                             Court {i + 1}
-                            {countOnThisCourt > 0 && <span className="ml-1 text-sm opacity-70">({countOnThisCourt})</span>}
-                          </button>
+                            {countOnThisCourt > 0 && <span className="court-choice__count">({countOnThisCourt})</span>}
+                          </Radio.Root>
                         );
                       })}
-                    </div>
+                    </RadioGroup>
                   </div>
                 )}
 
@@ -303,17 +295,15 @@ export default function BookingFlow({
                   <div><p className="step-number">02</p><h3>Choose a date</h3></div>
                   <span className="date-month">{chosenDate.month} {chosenDate.year}</span>
                 </div>
-                <Sparks><div className="date-row p-2">
-                  {dates.map((date) => (
-                    <button
-                      key={date.iso}
-                      className={date.iso === dateIso ? "date-tile date-tile--selected relative z-10" : "date-tile relative z-0"}
-                      onClick={() => changeDate(date.iso)}
-                    >
-                      <span>{date.day}</span><strong>{date.date}</strong><small>{dateNote(date)}</small>
-                    </button>
-                  ))}
-                </div></Sparks>
+                <Sparks>
+                  <RadioGroup aria-label="Date" value={dateIso} onValueChange={(v) => changeDate(v as string)} className="date-row p-2">
+                    {dates.map((date) => (
+                      <Radio.Root key={date.iso} value={date.iso} nativeButton render={<button type="button" />} className="date-tile relative z-0">
+                        <span>{date.day}</span><strong>{date.date}</strong><small>{dateNote(date)}</small>
+                      </Radio.Root>
+                    ))}
+                  </RadioGroup>
+                </Sparks>
 
                 <div className="board-divider" />
 
@@ -321,37 +311,37 @@ export default function BookingFlow({
                   <div><p className="step-number">03</p><h3>Choose a time</h3></div>
                   <span className="booking-tip"><Clock3 size={15} /> Two-hour blocks</span>
                 </div>
-                <Sparks><div className="slot-stack">
-                  {slots.length === 0 && <p className="filter-empty">No open blocks left on this date.</p>}
-                  {slots.map((slot) => {
-                    const start = slot.block_start!;
-                    const isSelected = currentPicks.includes(start);
-                    const open = slot.state === "open";
-                    const stateLabel = slot.state === "held" ? "Held" : slot.state === "booked" ? "Booked" : slot.state === "blocked" ? "Closed" : "Open";
-                    const meta = open
-                      ? "2 hours"
-                      : slot.state === "blocked"
-                        ? "Closed for maintenance"
-                        : "Unavailable · held by another request";
-                    return (
-                      <button
-                        key={start}
-                        disabled={!open}
-                        onClick={() => toggleSlot(start)}
-                        className={!open ? "slot-choice slot-choice--locked" : isSelected ? "slot-choice slot-choice--selected" : "slot-choice"}
-                      >
-                        <span className="slot-radio">{isSelected && open && <Check size={13} strokeWidth={4} />}</span>
-                        <strong>{timeRangeLabel(start, slot.block_end!)}</strong>
-                        <small>{meta}</small>
-                        <span className={open ? "slot-status slot-status--open" : "slot-status"}>{stateLabel}</span>
-                      </button>
-                    );
-                  })}
-                </div></Sparks>
+                <Sparks>
+                  <CheckboxGroup aria-label="Time blocks" value={currentPicks} onValueChange={(v) => court && setPicksFor(court.id, v)} className="slot-stack">
+                    {slots.length === 0 && <p className="filter-empty">No open blocks left on this date.</p>}
+                    {slots.map((slot) => {
+                      const start = slot.block_start!;
+                      const open = slot.state === "open";
+                      const stateLabel = slot.state === "held" ? "Held" : slot.state === "booked" ? "Booked" : slot.state === "blocked" ? "Closed" : "Open";
+                      const meta = open
+                        ? "2 hours"
+                        : slot.state === "blocked"
+                          ? "Closed for maintenance"
+                          : "Unavailable · held by another request";
+                      return (
+                        <Checkbox.Root key={start} value={start} disabled={!open} nativeButton render={<button type="button" />} className="slot-choice">
+                          <span className="slot-radio">
+                            <Checkbox.Indicator>
+                              <Check size={13} strokeWidth={4} />
+                            </Checkbox.Indicator>
+                          </span>
+                          <strong>{timeRangeLabel(start, slot.block_end!)}</strong>
+                          <small>{meta}</small>
+                          <span className={open ? "slot-status slot-status--open" : "slot-status"}>{stateLabel}</span>
+                        </Checkbox.Root>
+                      );
+                    })}
+                  </CheckboxGroup>
+                </Sparks>
 
                 {readyToReview && (
                   <div className="mt-8 mb-6">
-                    <OrderSummary title="Order Summary" dateLabel={dateLabel} lines={lines} quote={quote} hours={totalBlocks * 2} role={role} />
+                    <OrderSummary title="Order Summary" dateLabel={dateLabel} lines={lines} quote={quote} hours={totalBlocks * 2} role={role} animated />
                     {quote.total > 0 && (
                       <label className="auth-field max-w-md mx-auto">
                         <span>Payment reference (optional)</span>
