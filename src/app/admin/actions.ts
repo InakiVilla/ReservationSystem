@@ -75,15 +75,13 @@ export async function createBlock(input: {
     .map((r) => ({ start: r.block_start, end: r.block_end }));
   if (blocks.length === 0) return { ok: false, error: "Pick at least one block." };
 
-  for (const range of mergeConsecutive(blocks)) {
-    const { error } = await supabase.rpc("create_block", {
-      p_facility_id: input.facilityId,
-      p_start: range.start,
-      p_end: range.end,
-      p_reason: input.reason.trim(),
-    });
-    if (error) return { ok: false, error: adminError(error.message) };
-  }
+  // One call, one transaction: a conflict in any range saves none of them.
+  const { error } = await supabase.rpc("create_blocks", {
+    p_facility_id: input.facilityId,
+    p_ranges: mergeConsecutive(blocks),
+    p_reason: input.reason.trim(),
+  });
+  if (error) return { ok: false, error: adminError(error.message) };
   refresh();
   return { ok: true };
 }
