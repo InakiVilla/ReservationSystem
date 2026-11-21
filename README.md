@@ -112,4 +112,4 @@ The site ships with defaults. Each is a database value or a small change, not a 
 
 ## Credits
 
-Photos are from Pexels. See `/credits` in the app for photographer names and links. The peelable stickers use the Sticker Peel component, and the click sparks use Click Spark, both from [React Bits](https://reactbits.dev).
+Photos are from Pexels. See `/credits` in the app for photographer names and links. The click sparks use Click Spark from [React Bits](https://reactbits.dev).

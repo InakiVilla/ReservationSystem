@@ -22,7 +22,6 @@ export default function HomeView({ cards }: { cards: CardSummary[] }) {
       <BrandHeader />
       <main>
         <section className="hero-poster" aria-labelledby="hero-heading">
-          <noscript><style>{".hero-sticker{opacity:1!important;animation:none!important}"}</style></noscript>
           <HeroStickers
             stickers={[
               { key: "basketball", src: facilityArt.basketball.src, alt: "Basketball court sticker", className: "hero-sticker--ball" },
