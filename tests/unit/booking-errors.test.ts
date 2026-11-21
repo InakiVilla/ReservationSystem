@@ -14,6 +14,7 @@ describe('mapBookingError', () => {
     ['LIMIT_EXCEEDED: x', 'You can book up to 4 hours per court per day.'],
     ['BLOCKED: x', 'That court is closed for maintenance then.'],
     ['NOT_SIGNED_IN: x', 'Please sign in again.'],
+    ['TOO_MANY_PENDING: x', 'You have 6 blocks waiting for a decision. Wait before booking more.'],
   ])('%s', (message, expected) => {
     expect(mapBookingError({ message })).toBe(expected)
   })

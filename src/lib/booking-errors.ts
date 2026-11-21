@@ -5,6 +5,7 @@ const BY_CODE: [string, string][] = [
   ["PAST", "That time has already started."],
   ["LIMIT_EXCEEDED", "You can book up to 4 hours per court per day."],
   ["BLOCKED", "That court is closed for maintenance then."],
+  ["TOO_MANY_PENDING", "You have 6 blocks waiting for a decision. Wait before booking more."],
   ["NOT_SIGNED_IN", "Please sign in again."],
 ];
 

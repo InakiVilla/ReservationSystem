@@ -107,7 +107,8 @@ select lives_ok(
       ((select m from tt) + time '19:00') at time zone 'Asia/Manila',
       ((select m from tt) + time '23:00') at time zone 'Asia/Manila', 'resurfacing')$$,
   'admin blocks pickleball-3');
-call pg_temp.as_user('00000000-0000-4000-8000-0000000000a2');
+-- Student A (rejected earlier, nothing waiting) tries it: B already has 3 waiting requests.
+call pg_temp.as_user('00000000-0000-4000-8000-0000000000a1');
 select throws_like(
   $$select * from pg_temp.book(0, jsonb_build_array(pg_temp.it('pickleball-3', 0, 19, 21)))$$,
   'BLOCKED%', 'blocked court cannot be booked');

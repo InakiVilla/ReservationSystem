@@ -347,6 +347,14 @@ export type Database = {
         }
         Returns: string
       }
+      create_blocks: {
+        Args: {
+          p_facility_id: string
+          p_ranges: Json
+          p_reason: string
+        }
+        Returns: undefined
+      }
       create_reservation: {
         Args: { p_booking_date: string; p_items: Json; p_payment_ref?: string }
         Returns: {
