@@ -111,3 +111,6 @@ html.lenis, html.lenis body { height: auto; }.lenis.lenis-smooth { scroll-behavi
 .user-menu__panel a, .user-menu__panel button { display: block; width: 100%; padding: 9px 10px; border-radius: 8px; color: #17171a; font: 700 13px var(--font-jakarta), sans-serif; text-align: left; text-decoration: none; background: none; border: 0; cursor: pointer; }
 .user-menu__panel a:hover, .user-menu__panel button:hover { background: #f5a93b; }
 .facility-note { color: #615d56; font: 700 12px var(--font-mono-space), monospace; }
+
+.facility-choice:disabled { opacity: .55; cursor: not-allowed; }
+.facility-choice small { font: 700 12px var(--font-mono-space), monospace; }

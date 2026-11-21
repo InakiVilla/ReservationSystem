@@ -1,116 +1,205 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useTransition } from "react";
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, Clock3, Sparkles } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import BrandHeader from "@/components/BrandHeader";
-import { facilities, facilityImages, type FacilityId } from "@/lib/facilities";
-import { ROLE_DISCOUNT, type UserRole } from "@/lib/pricing";
+import { facilityArt } from "@/lib/facility-art";
+import type { AvailabilityRow, FacilityGroup, FacilityRow } from "@/lib/facility-summary";
+import { formatPhp, timeRangeLabel } from "@/lib/format";
+import { priceQuote, type UserRole } from "@/lib/pricing";
+import type { BookingDate } from "@/lib/time";
+import { submitReservation } from "./actions";
 
-// --- 1. DATE GENERATOR ---
-const generateDates = (numDays: number) => {
-  const result = [];
-  const today = new Date();
-  
-  for (let i = 0; i < numDays; i++) {
-    const d = new Date(today);
-    d.setDate(today.getDate() + i);
-    
-    const day = d.toLocaleDateString("en-US", { weekday: "short" }).toUpperCase();
-    const month = d.toLocaleDateString("en-US", { month: "short" }).toUpperCase();
-    const year = d.getFullYear();
-    const date = d.getDate().toString();
-    
-    let note = "Open";
-    if (i === 0) note = "Today";
-    else if (d.getDay() === 0 || d.getDay() === 6) note = "Weekend";
+const GROUPS: FacilityGroup[] = ["basketball", "volleyball", "pickleball", "football"];
 
-    result.push({ day, date, month, year, note });
-  }
-  return result;
+const DISCOUNT_LABEL: Partial<Record<UserRole, string>> = {
+  staff: "Staff rate",
+  board: "Board",
+  admin: "Facility desk",
 };
 
-const fallbackDates = [
-  { day: "FRI", date: "21", month: "AUG", year: 2026, note: "Today" },
-  { day: "SAT", date: "22", month: "AUG", year: 2026, note: "Weekend" },
-  { day: "SUN", date: "23", month: "AUG", year: 2026, note: "Weekend" },
-  { day: "MON", date: "24", month: "AUG", year: 2026, note: "Open" },
-  { day: "TUE", date: "25", month: "AUG", year: 2026, note: "Open" },
-];
+type Line = { facility: FacilityRow; label: string; times: string; hours: number; subtotal: number };
 
-// --- 2. HARDCODED SLOTS ---
-const weekdaySlots = [
-  { id: "wd-7", time: "7:00–9:00 PM", meta: "2 hours", locked: false },
-  { id: "wd-9", time: "9:00–11:00 PM", meta: "2 hours", locked: false },
-  { id: "wd-full", time: "7:00–11:00 PM", meta: "4 hours", locked: true } 
-];
+type Receipt = { code: string; total: number; dateLabel: string; lines: Line[]; quote: ReturnType<typeof priceQuote>; hours: number };
 
-const weekendSlots = [
-  { id: "we-9am", time: "9:00–11:00 AM", meta: "2 hours", locked: false },
-  { id: "we-11am", time: "11:00 AM–1:00 PM", meta: "2 hours", locked: false },
-  { id: "we-1pm", time: "1:00–3:00 PM", meta: "2 hours", locked: true }, 
-  { id: "we-3pm", time: "3:00–5:00 PM", meta: "2 hours", locked: false },
-  { id: "we-5pm", time: "5:00–7:00 PM", meta: "2 hours", locked: false },
-  { id: "we-7pm", time: "7:00–9:00 PM", meta: "2 hours", locked: true }, 
-  { id: "we-9pm", time: "9:00–11:00 PM", meta: "2 hours", locked: false },
-];
+function dateNote(d: BookingDate) {
+  if (d.isToday) return "Today";
+  return d.isWeekend ? "Weekend" : "Open";
+}
 
-// --- 3. MAIN COMPONENT ---
-export default function BookingFlow({ initialFacilityId, role }: { initialFacilityId: FacilityId; role: UserRole }) {
-  const [dates, setDates] = useState(fallbackDates); 
+function OrderSummary({
+  title,
+  dateLabel,
+  lines,
+  quote,
+  hours,
+  role,
+}: {
+  title: string;
+  dateLabel: string;
+  lines: Line[];
+  quote: ReturnType<typeof priceQuote>;
+  hours: number;
+  role: UserRole;
+}) {
+  return (
+    <div className="w-full max-w-md mx-auto my-6 p-5 bg-white border-2 border-black rounded-xl shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] text-left">
+      <h3 className="font-jakarta font-bold text-lg mb-4">{title}</h3>
+      <div className="mb-4 pb-4 border-b-2 border-dashed border-gray-300">
+        <p className="font-mono-space text-sm font-bold text-gray-900 mb-3">{dateLabel}</p>
+        <div className="flex flex-col gap-3">
+          {lines.map((line, idx) => (
+            <div key={line.facility.id} className={idx > 0 ? "pt-3 border-t border-dashed border-gray-200" : ""}>
+              <div className="flex justify-between items-start gap-2">
+                <div>
+                  <p className="font-jakarta font-bold text-sm text-gray-900">{line.label}</p>
+                  <p className="font-jakarta text-xs text-gray-600">
+                    {line.times} ({line.hours} hrs)
+                  </p>
+                </div>
+                <span className="font-mono-space text-sm font-bold text-gray-900 shrink-0">{formatPhp(line.subtotal)}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="flex justify-between items-center mb-2 font-mono-space text-sm">
+        <span>Subtotal ({hours} hours)</span>
+        <span>{formatPhp(quote.subtotal)}</span>
+      </div>
+      {quote.discount > 0 && (
+        <div className="flex justify-between items-center mb-2 font-mono-space text-sm text-green-600 font-bold">
+          <span>{DISCOUNT_LABEL[role] ?? "Discount"}</span>
+          <span>-{formatPhp(quote.discount)}</span>
+        </div>
+      )}
+      <div className="flex justify-between items-center mt-4 pt-4 border-t-2 border-dashed border-gray-300 font-jakarta font-bold text-xl">
+        <span>Total due</span>
+        <span>{formatPhp(quote.total)}</span>
+      </div>
+    </div>
+  );
+}
 
-  useEffect(() => {
-    setDates(generateDates(15));
-  }, []);
+export default function BookingFlow({
+  role,
+  dates,
+  dateIso,
+  initialGroup,
+  facilities,
+  availability,
+}: {
+  role: UserRole;
+  dates: BookingDate[];
+  dateIso: string;
+  initialGroup: FacilityGroup;
+  facilities: FacilityRow[];
+  availability: AvailabilityRow[];
+}) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
 
-  const [facilityId, setFacilityId] = useState<FacilityId>(initialFacilityId);
-  const [subCourtId, setSubCourtId] = useState<string>("court-1"); 
-  const [dateIndex, setDateIndex] = useState(0);
-  
-  // NEW: Dictionary to store selections across multiple courts
-  // Looks like: { "court-1": ["wd-7"], "court-2": ["wd-7", "wd-9"] }
+  const byGroup = (g: FacilityGroup) => facilities.filter((f) => f.type === g).sort((a, b) => a.sort - b.sort);
+  const [group, setGroup] = useState<FacilityGroup>(initialGroup);
+  const [courtId, setCourtId] = useState<string>(byGroup(initialGroup)[0]?.id ?? "");
+  // facility id -> picked block start times (ISO)
   const [selections, setSelections] = useState<Record<string, string[]>>({});
-  const [submitted, setSubmitted] = useState(false);
-  
-  // Helper variables for selections
-  const currentSlotIds = selections[subCourtId] || []; // Slots for the currently viewed court
-  const totalSlotsCount = Object.values(selections).flat().length; // Total across all courts
+  const [paymentRef, setPaymentRef] = useState("");
+  const [receipt, setReceipt] = useState<Receipt | null>(null);
 
-  // Pricing Math
-  const discount = ROLE_DISCOUNT[role];
-  const basePrice = 1000.00 * totalSlotsCount; 
-  const discountAmount = basePrice * discount;
-  const finalPrice = basePrice - discountAmount;
+  const chosenDate = dates.find((d) => d.iso === dateIso) ?? dates[0];
+  const courts = byGroup(group);
+  const court = courts.find((c) => c.id === courtId) ?? courts[0];
+  const isPickleball = group === "pickleball";
 
-  // Formatting display names
-  const chosenFacility = facilities.find((facility) => facility.id === facilityId) ?? facilities[0];
-  const chosenDate = dates[dateIndex];
-  const isWeekend = chosenDate.day === "SAT" || chosenDate.day === "SUN";
-  const activeSlots = isWeekend ? weekendSlots : weekdaySlots;
-  
-  // Generate a clean summary of everything booked for the success screen
-  const bookedSummary = Object.entries(selections)
-    .filter(([_, slots]) => slots.length > 0)
-    .map(([court, slots]) => {
-      const courtLabel = facilityId === "pickleball" ? `Court ${court.split("-")[1]}` : chosenFacility.name;
-      const timeLabels = activeSlots.filter(s => slots.includes(s.id)).map(s => s.time).join(", ");
-      return `${courtLabel}: ${timeLabels}`;
+  const slots = availability
+    .filter((r) => r.facility_id === court?.id && r.block_start && r.block_end && r.state !== "past" && r.state !== "closed")
+    .sort((a, b) => (a.block_start! < b.block_start! ? -1 : 1));
+  const endOf = (facilityId: string, start: string) =>
+    availability.find((r) => r.facility_id === facilityId && r.block_start === start)?.block_end ?? start;
+
+  const currentPicks = selections[court?.id ?? ""] ?? [];
+  const lines: Line[] = Object.entries(selections)
+    .filter(([, picks]) => picks.length > 0)
+    .flatMap(([facilityId, picks]) => {
+      const facility = facilities.find((f) => f.id === facilityId);
+      if (!facility) return [];
+      const ordered = [...picks].sort();
+      return [
+        {
+          facility,
+          label: facility.name,
+          times: ordered.map((s) => timeRangeLabel(s, endOf(facilityId, s))).join(", "),
+          hours: ordered.length * 2,
+          subtotal: (facility.rate_php ?? 0) * ordered.length,
+        },
+      ];
     });
-  
-  const readyToReview = Boolean(facilityId && chosenDate && totalSlotsCount > 0);
+  const totalBlocks = lines.reduce((n, l) => n + l.hours / 2, 0);
+  const quote = priceQuote(
+    lines.flatMap((l) => Array.from({ length: l.hours / 2 }, () => ({ ratePhp: l.facility.rate_php }))),
+    role,
+  );
+  const readyToReview = totalBlocks > 0;
+  const dateLabel = `${chosenDate.day}, ${chosenDate.month} ${chosenDate.date}, ${chosenDate.year}`;
 
-  // Toggle function now explicitly targets the subCourtId in our dictionary
-  const toggleSlot = (id: string) => {
+  const dateHref = (iso: string, g: FacilityGroup) => `/booking?facility=${g}&date=${iso}`;
+
+  /** Clears the cart and offers Undo, so a stray tap does not lose someone's picks. */
+  const clearWithUndo = (message: string, undo: () => void) => {
+    const hadPicks = totalBlocks > 0;
+    setSelections({});
+    if (hadPicks) toast(message, { action: { label: "Undo", onClick: undo } });
+  };
+
+  const changeDate = (iso: string) => {
+    if (iso === dateIso) return;
+    const previous = { selections, dateIso };
+    clearWithUndo("Your picks were cleared for the new date.", () => {
+      setSelections(previous.selections);
+      router.replace(dateHref(previous.dateIso, group), { scroll: false });
+    });
+    router.replace(dateHref(iso, group), { scroll: false });
+  };
+
+  const changeGroup = (next: FacilityGroup) => {
+    if (next === group) return;
+    const previous = { selections, group, courtId };
+    clearWithUndo("Your picks were cleared for the new facility.", () => {
+      setSelections(previous.selections);
+      setGroup(previous.group);
+      setCourtId(previous.courtId);
+    });
+    setGroup(next);
+    setCourtId(byGroup(next)[0]?.id ?? "");
+  };
+
+  const toggleSlot = (start: string) => {
+    if (!court) return;
     setSelections((prev) => {
-      const courtSlots = prev[subCourtId] || [];
-      return {
-        ...prev,
-        [subCourtId]: courtSlots.includes(id) 
-          ? courtSlots.filter((slotId) => slotId !== id) 
-          : [...courtSlots, id]
-      };
+      const picks = prev[court.id] ?? [];
+      return { ...prev, [court.id]: picks.includes(start) ? picks.filter((s) => s !== start) : [...picks, start] };
     });
-    setSubmitted(false);
+  };
+
+  const submit = () => {
+    const items = Object.entries(selections).flatMap(([facilityId, picks]) =>
+      picks.map((start) => ({ facilityId, start, end: endOf(facilityId, start) })),
+    );
+    startTransition(async () => {
+      const res = await submitReservation({ bookingDate: dateIso, items, paymentRef: paymentRef || undefined });
+      if (res.ok) {
+        setReceipt({ code: res.code, total: res.total, dateLabel, lines, quote, hours: totalBlocks * 2 });
+        setSelections({});
+        setPaymentRef("");
+      } else {
+        toast.error(res.error);
+        router.refresh();
+      }
+    });
   };
 
   return (
@@ -121,9 +210,9 @@ export default function BookingFlow({ initialFacilityId, role }: { initialFacili
           <Link href="/" className="back-link"><ArrowLeft size={16} /> Back to courts</Link>
           <p className="eyebrow"><Sparkles size={15} /> RESERVATION REQUEST</p>
           <h1>Make your<br /><span>next move.</span></h1>
-          <p>Select a court, date, and open time block. Your request stays in this browser until a real reservation system is connected.</p>
+          <p>Select a court, date, and open time block. Staff review every request before it is confirmed.</p>
         </section>
-        
+
         <section className="booking-section booking-section--page" aria-labelledby="booking-heading">
           <aside className="booking-aside">
             <p className="eyebrow eyebrow--light">MAKE A REQUEST</p>
@@ -134,125 +223,68 @@ export default function BookingFlow({ initialFacilityId, role }: { initialFacili
               <li className="booking-steps__item booking-steps__item--active"><span>03</span> Select a time</li>
               <li className={readyToReview ? "booking-steps__item booking-steps__item--active booking-steps__item--ready" : "booking-steps__item"}><span>04</span> Send for review</li>
             </ol>
-            <p className="aside-note">{readyToReview ? "Your request has every required detail. Send it to the demo review queue when you are ready." : "Pick available times to activate the final review step."}</p>
+            <p className="aside-note">{readyToReview ? "Your request has every required detail. Send it for staff review when you are ready." : "Pick available times to activate the final review step."}</p>
           </aside>
-          
+
           <div className="booking-board">
-            {submitted ? (
+            {receipt ? (
               <div className="request-success">
                 <div className="success-mark"><Check size={38} strokeWidth={3.5} /></div>
-                <p className="eyebrow">REQUEST IN DEMO QUEUE</p>
-                <h3>Nice move. Your court request is ready for review.</h3>
-                
-                {/* THE ORDER SUMMARY CARD RENDERED ON SUCCESS */}
-                <div className="w-full max-w-md mx-auto my-6 p-5 bg-white border-2 border-black rounded-xl shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] text-left">
-                  <h3 className="font-jakarta font-bold text-lg mb-1">Order Summary</h3>
-                  
-                  {/* Booking Details Breakdown */}
-                  <div className="mb-4 pb-4 border-b-2 border-dashed border-gray-300">
-                    <p className="font-mono-space text-sm font-bold text-gray-900 mb-3">
-                      {chosenDate.day}, {chosenDate.month} {chosenDate.date}, {chosenDate.year}
-                    </p>
-                    
-                    <div className="flex flex-col gap-3">
-                      {Object.entries(selections)
-                        .filter(([_, slots]) => slots.length > 0)
-                        .map(([court, slots], idx) => {
-                          const courtNum = court.split("-")[1];
-                          const courtLabel = facilityId === "pickleball" ? `Pickleball Court ${courtNum}` : chosenFacility.name;
-                          const timeLabels = activeSlots.filter(s => slots.includes(s.id)).map(s => s.time).join(", ");
-                          const courtSubtotal = slots.length * 1000.00;
-
-                          return (
-                            <div key={court} className={idx > 0 ? "pt-3 border-t border-dashed border-gray-200" : ""}>
-                              <div className="flex justify-between items-start gap-2">
-                                <div>
-                                  <p className="font-jakarta font-bold text-sm text-gray-900">{courtLabel}</p>
-                                  <p className="font-jakarta text-xs text-gray-600">{timeLabels} ({slots.length * 2} hrs)</p>
-                                </div>
-                                <span className="font-mono-space text-sm font-bold text-gray-900 shrink-0">
-                                  ₱{courtSubtotal.toFixed(2)}
-                                </span>
-                              </div>
-                            </div>
-                          );
-                        })}
-                    </div>
-                  </div>
-
-                  {/* Financials */}
-                  <div className="flex justify-between items-center mb-2 font-mono-space text-sm">
-                    <span>Subtotal ({totalSlotsCount * 2} hours)</span>
-                    <span>₱{basePrice.toFixed(2)}</span>
-                  </div>
-                  {discount > 0 && (
-                    <div className="flex justify-between items-center mb-2 font-mono-space text-sm text-green-600 font-bold">
-                      <span>Discount ({role === "admin" ? "System Override" : role === "board" ? "Board Member" : "Staff Perk"})</span>
-                      <span>-₱{discountAmount.toFixed(2)}</span>
-                    </div>
-                  )}
-                  <div className="flex justify-between items-center mt-4 pt-4 border-t-2 border-dashed border-gray-300 font-jakarta font-bold text-xl">
-                    <span>Total Paid</span>
-                    <span>₱{finalPrice.toFixed(2)}</span>
-                  </div>
-                </div>
-
+                <p className="eyebrow">{receipt.code}</p>
+                <h3>{role === "admin" ? "Confirmed. Your court is booked." : "Nice move. Waiting for staff review."}</h3>
+                <OrderSummary title="Order Summary" dateLabel={receipt.dateLabel} lines={receipt.lines} quote={receipt.quote} hours={receipt.hours} role={role} />
                 <div className="success-actions">
-                  <Link className="ink-button" href="/passes">View demo pass <ArrowRight size={17} /></Link>
-                  <button className="ghost-button" onClick={() => setSubmitted(false)}>Edit request</button>
+                  <Link className="ink-button" href="/passes">View my pass <ArrowRight size={17} /></Link>
+                  <button className="ghost-button" onClick={() => setReceipt(null)}>Book another</button>
                 </div>
-                <small>This is a frontend demo. No reservation has been sent.</small>
+                {receipt.total > 0 && <small>Staff will verify your payment before approving.</small>}
               </div>
             ) : (
               <>
                 <div className="booking-board__topline">
                   <div><p className="step-number">01</p><h3>Choose a facility</h3></div>
-                  <span className="booking-tip"><CheckCircle2 size={15} /> Availability shown live in this demo</span>
+                  <span className="booking-tip"><CheckCircle2 size={15} /> Availability updates live</span>
                 </div>
                 <div className="facility-choice-row">
-                  {facilities.slice(0, 3).map((facility) => (
-                    <button 
-                      key={facility.id} 
-                      onClick={() => { 
-                        setFacilityId(facility.id);
-                        setSubCourtId("court-1"); 
-                        setSubmitted(false);
-                        setSelections({}); // Wipe cart if they switch sports
-                      }} 
-                      className={facilityId === facility.id ? "facility-choice facility-choice--selected" : "facility-choice"}
-                    >
-                      <img src={facilityImages[facility.id]} alt="" />
-                      <span>{facility.name.replace(" Court", "")}</span>
-                      {facilityId === facility.id && <CheckCircle2 size={18} fill="#F5A93B" />}
-                    </button>
-                  ))}
+                  {GROUPS.map((g) => {
+                    const first = byGroup(g)[0];
+                    if (!first) return null;
+                    const available = first.status === "available";
+                    return (
+                      <button
+                        key={g}
+                        disabled={!available}
+                        onClick={() => changeGroup(g)}
+                        className={group === g ? "facility-choice facility-choice--selected" : "facility-choice"}
+                      >
+                        <img src={facilityArt[g].src} alt="" />
+                        <span>{g === "pickleball" ? "Pickleball" : first.name.replace(" Court", "").replace(" Field", "")}</span>
+                        {!available && <small>Schedule pending</small>}
+                        {group === g && <CheckCircle2 size={18} fill="#F5A93B" />}
+                      </button>
+                    );
+                  })}
                 </div>
 
-                {facilityId === "pickleball" && (
+                {isPickleball && (
                   <div className="mt-4 mb-2 animate-in fade-in slide-in-from-top-2 duration-300">
                     <p className="font-jakarta text-sm font-bold text-gray-700 mb-2">Select specific court:</p>
                     <div className="flex gap-3">
-                      {["court-1", "court-2", "court-3"].map((court) => {
-                        const countOnThisCourt = (selections[court] || []).length;
-                        
+                      {courts.map((c, i) => {
+                        const countOnThisCourt = (selections[c.id] ?? []).length;
                         return (
                           <button
-                            key={court}
-                            onClick={() => {
-                              setSubCourtId(court);
-                              setSubmitted(false);
-                              // We NO LONGER wipe selections here!
-                            }}
+                            key={c.id}
+                            onClick={() => setCourtId(c.id)}
                             className={`px-4 py-2 rounded-lg border-2 border-black font-mono-space text-sm font-bold transition-all ${
-                              subCourtId === court
+                              court?.id === c.id
                                 ? "bg-amber-400 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] translate-y-[-2px]"
-                                : countOnThisCourt > 0 
-                                  ? "bg-amber-100 hover:bg-amber-200" // Highlight subtly if it has items in cart
+                                : countOnThisCourt > 0
+                                  ? "bg-amber-100 hover:bg-amber-200"
                                   : "bg-white hover:bg-gray-50"
                             }`}
                           >
-                            Court {court.split("-")[1]} 
-                            {/* The cart notification badge */}
+                            Court {i + 1}
                             {countOnThisCourt > 0 && <span className="ml-1 text-xs opacity-70">({countOnThisCourt})</span>}
                           </button>
                         );
@@ -260,161 +292,81 @@ export default function BookingFlow({ initialFacilityId, role }: { initialFacili
                     </div>
                   </div>
                 )}
-                
+
                 <div className="board-divider" />
-                
+
                 <div className="booking-board__topline">
                   <div><p className="step-number">02</p><h3>Choose a date</h3></div>
                   <span className="date-month">{chosenDate.month} {chosenDate.year}</span>
                 </div>
                 <div className="date-row p-2">
-                  {dates.map((date, index) => (
-                    <button 
-                      key={index} 
-                      className={
-                        dateIndex === index 
-                          ? "date-tile date-tile--selected relative z-10" 
-                          : "date-tile relative z-0"
-                      } 
-                      onClick={() => { 
-                        setDateIndex(index); 
-                        setSubmitted(false); 
-                        setSelections({}); // Wipe cart if they switch days
-                      }}
+                  {dates.map((date) => (
+                    <button
+                      key={date.iso}
+                      className={date.iso === dateIso ? "date-tile date-tile--selected relative z-10" : "date-tile relative z-0"}
+                      onClick={() => changeDate(date.iso)}
                     >
-                      <span>{date.day}</span><strong>{date.date}</strong><small>{date.note}</small>
+                      <span>{date.day}</span><strong>{date.date}</strong><small>{dateNote(date)}</small>
                     </button>
                   ))}
                 </div>
-                
+
                 <div className="board-divider" />
-                
+
                 <div className="booking-board__topline">
                   <div><p className="step-number">03</p><h3>Choose a time</h3></div>
                   <span className="booking-tip"><Clock3 size={15} /> Two-hour blocks</span>
                 </div>
                 <div className="slot-stack">
-                  {activeSlots.map((slot) => {
-                    const isSelected = currentSlotIds.includes(slot.id);
-                    
+                  {slots.length === 0 && <p className="filter-empty">No open blocks left on this date.</p>}
+                  {slots.map((slot) => {
+                    const start = slot.block_start!;
+                    const isSelected = currentPicks.includes(start);
+                    const open = slot.state === "open";
+                    const stateLabel = slot.state === "held" ? "Held" : slot.state === "booked" ? "Booked" : slot.state === "blocked" ? "Closed" : "Open";
+                    const meta = open
+                      ? "2 hours"
+                      : slot.state === "blocked"
+                        ? "Closed for maintenance"
+                        : "Unavailable · held by another request";
                     return (
-                      <button 
-                        key={slot.id} 
-                        disabled={slot.locked} 
-                        onClick={() => toggleSlot(slot.id)} 
-                        className={slot.locked ? "slot-choice slot-choice--locked" : isSelected ? "slot-choice slot-choice--selected" : "slot-choice"}
+                      <button
+                        key={start}
+                        disabled={!open}
+                        onClick={() => toggleSlot(start)}
+                        className={!open ? "slot-choice slot-choice--locked" : isSelected ? "slot-choice slot-choice--selected" : "slot-choice"}
                       >
-                        <span className="slot-radio">
-                          {isSelected && !slot.locked && <Check size={13} strokeWidth={4} />}
-                        </span>
-                        <strong>{slot.time}</strong>
-                        <small>{slot.locked ? "Unavailable — overlaps a held slot" : slot.meta}</small>
-                        {slot.locked ? <span className="slot-status">Held</span> : <span className="slot-status slot-status--open">Open</span>}
+                        <span className="slot-radio">{isSelected && open && <Check size={13} strokeWidth={4} />}</span>
+                        <strong>{timeRangeLabel(start, slot.block_end!)}</strong>
+                        <small>{meta}</small>
+                        <span className={open ? "slot-status slot-status--open" : "slot-status"}>{stateLabel}</span>
                       </button>
-                    )
+                    );
                   })}
                 </div>
 
-                {/* 3. THE ORDER SUMMARY UI */}
                 {readyToReview && (
-                  <div className="mt-8 mb-6 p-5 bg-white border-2 border-black rounded-xl shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-                    <h3 className="font-jakarta font-bold text-lg mb-4">Order Summary</h3>
-                    
-                    {/* NEW: Booking Details Breakdown with individual court totals */}
-                    <div className="mb-5 pb-5 border-b-2 border-dashed border-gray-300">
-                      <p className="font-mono-space text-sm font-bold text-gray-900 mb-3">
-                        {chosenDate.day}, {chosenDate.month} {chosenDate.date}, {chosenDate.year}
-                      </p>
-                      
-                      <div className="flex flex-col gap-3">
-                        {Object.entries(selections)
-                          .filter(([_, slots]) => slots.length > 0)
-                          .map(([court, slots], idx) => {
-                            const courtLabel = facilityId === "pickleball" ? `Pickleball Court ${court.split("-")[1]}` : chosenFacility.name;
-                            const timeLabels = activeSlots.filter(s => slots.includes(s.id)).map(s => s.time).join(", ");
-                            const courtSubtotal = slots.length * 1000.00;
-
-                            return (
-                              <div key={court} className={idx > 0 ? "pt-3 border-t border-dashed border-gray-200" : ""}>
-                                <div className="flex justify-between items-start gap-2">
-                                  <div>
-                                    <p className="font-jakarta font-bold text-sm text-gray-900">{courtLabel}</p>
-                                    <p className="font-jakarta text-xs text-gray-600">{timeLabels} ({slots.length * 2} hrs)</p>
-                                  </div>
-                                  <span className="font-mono-space text-sm font-bold text-gray-900 shrink-0">
-                                    ₱{courtSubtotal.toFixed(2)}
-                                  </span>
-                                </div>
-                              </div>
-                            );
-                          })}
-                      </div>
-                    </div>
-
-                    {/* EXISTING: Financials */}
-                    <div className="flex justify-between items-center mb-2 font-mono-space text-sm">
-                      <span>Subtotal ({totalSlotsCount * 2} hours)</span>
-                      <span>₱{basePrice.toFixed(2)}</span>
-                    </div>
-                    {discount > 0 && (
-                      <div className="flex justify-between items-center mb-2 font-mono-space text-sm text-green-600 font-bold">
-                        <span>Discount ({role === "admin" ? "System Override" : role === "board" ? "Board Member" : "Staff Perk"})</span>
-                        <span>-₱{discountAmount.toFixed(2)}</span>
-                      </div>
+                  <div className="mt-8 mb-6">
+                    <OrderSummary title="Order Summary" dateLabel={dateLabel} lines={lines} quote={quote} hours={totalBlocks * 2} role={role} />
+                    {quote.total > 0 && (
+                      <label className="auth-field max-w-md mx-auto">
+                        <span>Payment reference (optional)</span>
+                        <input value={paymentRef} onChange={(e) => setPaymentRef(e.target.value)} maxLength={80} />
+                        <small className="text-xs text-gray-600">GCash or receipt number. Staff will verify it.</small>
+                      </label>
                     )}
-                    <div className="flex justify-between items-center mt-4 pt-4 border-t-2 border-dashed border-gray-300 font-jakarta font-bold text-xl">
-                      <span>Total</span>
-                      <span>₱{finalPrice.toFixed(2)}</span>
-                    </div>
                   </div>
                 )}
-                
+
                 <div className={readyToReview ? "request-bar request-bar--ready" : "request-bar"}>
                   <div>
                     <span>STEP 04 · READY FOR REVIEW</span>
                     <strong className="block truncate max-w-[250px] sm:max-w-[400px]">
-                      {chosenFacility.name} · {chosenDate.day} {chosenDate.date} · {totalSlotsCount} Slot(s)
+                      {court?.name} · {chosenDate.day} {chosenDate.date} · {totalBlocks} Slot(s)
                     </strong>
                   </div>
-                  <button 
-                    className="ink-button shrink-0" 
-                    disabled={!readyToReview} 
-                    onClick={() => {
-                      const randomId = `USP-08${Math.floor(10 + Math.random() * 90)}-${Math.floor(100 + Math.random() * 900)}`;
-                      
-                      // 1. Build an array of individual court items for the receipt
-                      const activeCourts = Object.entries(selections).filter(([_, slots]) => slots.length > 0);
-                      const bookingItems = activeCourts.map(([court, slots]) => {
-                        const courtNum = court.split("-")[1];
-                        const courtLabel = facilityId === "pickleball" ? `Court ${courtNum}` : chosenFacility.name;
-                        const timeLabels = activeSlots.filter(s => slots.includes(s.id)).map(s => s.time).join(", ");
-                        return { label: courtLabel, time: timeLabels };
-                      });
-
-                      const allSelectedSlotIds = Array.from(new Set(Object.values(selections).flat()));
-                      const finalTimeString = activeSlots.filter(s => allSelectedSlotIds.includes(s.id)).map(s => s.time).join(", ");
-
-                      // 2. Build the main booking object
-                      const newBooking = {
-                        id: randomId,
-                        facility: chosenFacility.name, // ALWAYS just "Pickleball Court" or "Basketball Court"
-                        date: `${chosenDate.day}, ${chosenDate.month} ${chosenDate.date}`,
-                        time: finalTimeString,
-                        location: facilityId === "pickleball" ? "WEST CAMPUS" : "ATHLETICS CENTER",
-                        players: facilityId === "basketball" ? 10 : (4 * activeCourts.length || 4),
-                        status: role === "admin" ? "CONFIRMED" : "PENDING REVIEW",
-                        person: role === "student" ? "Student" : role === "staff" ? "Staff Member" : role === "board" ? "Board Member" : "Facility Desk",
-                        role: role.charAt(0).toUpperCase() + role.slice(1),
-                        items: bookingItems // Save the array of specific courts here!
-                      };
-
-                      const existing = JSON.parse(sessionStorage.getItem("demoBookings") || "[]");
-                      sessionStorage.setItem("demoBookings", JSON.stringify([newBooking, ...existing]));
-
-                      setSubmitted(true);
-                    }}
-                  >
-                    Send request <ArrowRight size={17} strokeWidth={3} />
+                  <button className="ink-button shrink-0" disabled={!readyToReview || pending} onClick={submit}>
+                    {pending ? "Sending" : "Send request"} <ArrowRight size={17} strokeWidth={3} />
                   </button>
                 </div>
               </>
