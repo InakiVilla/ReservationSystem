@@ -236,3 +236,10 @@ button.schedule-slot { border: 0; border-right: 2px solid var(--ink); border-bot
 .court-choice__count { margin-left: 4px; opacity: .7; }
 .facility-choice, .date-tile, .slot-choice, .court-choice { cursor: pointer; }
 .facility-choice[data-disabled], .slot-choice[data-disabled] { cursor: not-allowed; }
+
+/* Confirm dialog (Base UI AlertDialog) */
+.confirm-dialog__backdrop { position: fixed; inset: 0; z-index: 70; background: rgba(17,24,39,.45); }
+.confirm-dialog { position: fixed; z-index: 71; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(92vw, 420px); padding: 24px; background: var(--surface-card); border: 2px solid var(--ink); border-radius: 16px; outline: 0; }
+.confirm-dialog h2 { margin: 0 0 8px; font: 600 24px/1.1 var(--font-fredoka), sans-serif; }
+.confirm-dialog p { margin: 0; color: var(--text-2); font-size: 16px; line-height: 1.5; }
+.confirm-dialog__actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 20px; }

@@ -42,13 +42,13 @@ export async function bookBlock(page: Page, opts: { facility: string; date: stri
 export async function cancelAll(browser: Browser, email: string) {
   const context = await browser.newContext()
   const page = await context.newPage()
-  page.on('dialog', (dialog) => dialog.accept())
   await login(page, email)
   for (let i = 0; i < 20; i++) {
     await page.goto('/passes')
     const cancel = page.locator('button:has-text("Cancel request")')
     if ((await cancel.count()) === 0) break
     await cancel.click()
+    await page.getByRole('button', { name: 'Cancel booking' }).click()
     await expect(page.locator('text=Request cancelled.')).toBeVisible()
   }
   await context.close()

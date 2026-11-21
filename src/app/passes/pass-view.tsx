@@ -6,6 +6,7 @@ import Link from "@/components/motion/TransitionLink";
 import { useRouter } from "next/navigation";
 import { toPng } from "html-to-image";
 import { toast } from "sonner";
+import { AlertDialog } from "@base-ui/react/alert-dialog";
 import BrandHeader from "@/components/BrandHeader";
 import type { ReservationStatus, ReservationView } from "@/lib/reservation-view";
 import { cancelReservation } from "./actions";
@@ -73,8 +74,8 @@ export default function PassView({
     }
   };
 
-  const cancel = () => {
-    if (!active || !window.confirm(`Cancel ${active.code}? The time will be freed for others.`)) return;
+  const confirmCancel = () => {
+    if (!active) return;
     startTransition(async () => {
       const res = await cancelReservation(active.id);
       if (res.ok) {
@@ -202,9 +203,24 @@ export default function PassView({
                 <p className="qr-caption"><ShieldCheck size={16} /> Present a valid school ID with your pass.</p>
                 <button className="ghost-button ghost-button--full" onClick={savePass}><Download size={16} /> Save pass image</button>
                 {(active.status === "pending" || active.status === "approved") && (
-                  <button className="text-action text-sm font-bold underline" onClick={cancel} disabled={pending}>
-                    Cancel request
-                  </button>
+                  <AlertDialog.Root>
+                    <AlertDialog.Trigger className="text-action text-sm font-bold underline" disabled={pending}>
+                      Cancel request
+                    </AlertDialog.Trigger>
+                    <AlertDialog.Portal>
+                      <AlertDialog.Backdrop className="confirm-dialog__backdrop" />
+                      <AlertDialog.Popup className="confirm-dialog">
+                        <AlertDialog.Title>Cancel {active.code}</AlertDialog.Title>
+                        <AlertDialog.Description>The time will be freed for others.</AlertDialog.Description>
+                        <div className="confirm-dialog__actions">
+                          <AlertDialog.Close className="ghost-button">Keep it</AlertDialog.Close>
+                          <AlertDialog.Close className="ink-button" onClick={confirmCancel}>
+                            Cancel booking
+                          </AlertDialog.Close>
+                        </div>
+                      </AlertDialog.Popup>
+                    </AlertDialog.Portal>
+                  </AlertDialog.Root>
                 )}
               </aside>
             </section>
