@@ -6,7 +6,10 @@ import { motion } from "motion/react";
 import BrandHeader from "@/components/BrandHeader";
 import HeroHeadline from "@/components/motion/HeroHeadline";
 import HeroStickers from "@/components/motion/HeroStickers";
-import { facilityArt, groupDetail } from "@/lib/facility-art";
+import Image from "next/image";
+import FacilityFan from "@/components/motion/FacilityFan";
+import StickerHeading from "@/components/motion/StickerHeading";
+import { facilityArt, groupDetail, groupPhoto } from "@/lib/facility-art";
 import { openLabel, type CardSummary } from "@/lib/facility-summary";
 
 const ease: [number, number, number, number] = [0.23, 1, 0.32, 1];
@@ -37,15 +40,15 @@ export default function HomeView({ cards }: { cards: CardSummary[] }) {
         </section>
 
         <section id="facilities" className="facilities-section">
-          <motion.div className="section-intro section-intro--split" initial={{ opacity: 0, y: 28 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-80px" }} transition={{ duration: 0.6, ease }}><div><p className="eyebrow"><Zap size={15} fill="currentColor" /> PLAY YOUR WAY</p><h2>Choose your<br /><span>home court.</span></h2></div><p>Every booking follows campus operating hours. Weekday courts open from <strong>7:00 PM to 11:00 PM</strong>; weekend times depend on the facility.</p></motion.div>
-          <div className="facility-grid">
-            {cards.map((card, index) => <motion.div key={card.group} initial={{ opacity: 0, y: 32 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-60px" }} transition={{ duration: 0.55, delay: index * 0.08, ease }}>
-              <article className={`facility-card facility-card--${index + 1}`}>
-                <div className="facility-card__media"><img src={facilityArt[card.group].src} alt="" /><span className={card.bookable ? "status-sticker" : "status-sticker status-sticker--muted"}>{card.bookable ? openLabel(card.openToday) : "Ask facility staff"}</span></div>
+          <motion.div className="section-intro section-intro--split" initial={{ opacity: 0, y: 28 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-80px" }} transition={{ duration: 0.6, ease }}><div><p className="eyebrow"><Zap size={15} fill="currentColor" /> PLAY YOUR WAY</p><h2>Choose your<br /><span><StickerHeading stickers={[facilityArt.basketball, facilityArt.volleyball, facilityArt.pickleball, facilityArt.football]}>home court.</StickerHeading></span></h2></div><p>Every booking follows campus operating hours. Weekday courts open from <strong>7:00 PM to 11:00 PM</strong>; weekend times depend on the facility.</p></motion.div>
+          <FacilityFan>
+            {cards.map((card, index) => (
+              <article key={card.group} className={`facility-card facility-card--${index + 1}`}>
+                <div className="facility-card__media">{groupPhoto[card.group] && <Image className="facility-card__photo" src={groupPhoto[card.group]!} alt="" fill sizes="(max-width: 680px) 330px, (max-width: 980px) 340px, 300px" />}<img className="facility-card__art" src={facilityArt[card.group].src} alt="" /><span className={card.bookable ? "status-sticker" : "status-sticker status-sticker--muted"}>{card.bookable ? openLabel(card.openToday) : "Ask facility staff"}</span></div>
                 <div className="facility-card__body"><div className="facility-card__heading"><p>{groupDetail[card.group].type}</p><h3>{card.name}</h3></div><p className="facility-detail">{groupDetail[card.group].detail}</p><div className="facility-meta"><MapPin size={15} /> {card.location}</div><div className="facility-card__footer"><strong>{card.rateLabel}</strong>{card.href ? <Link className="circle-arrow" href={card.href} aria-label={`Reserve ${card.name}`}><ArrowRight size={18} strokeWidth={3} /></Link> : <span className="facility-note">Ask facility staff</span>}</div></div>
               </article>
-            </motion.div>)}
-          </div>
+            ))}
+          </FacilityFan>
         </section>
 
         <section className="rules-strip"><motion.div className="rules-strip__tag" initial={{ opacity: 0, y: 22 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5, ease }}>GOOD TO KNOW</motion.div><motion.div initial={{ opacity: 0, y: 22 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5, delay: 0.08, ease }}><CalendarDays size={22} /><p><strong>Book in blocks.</strong> Weekday reservations use two-hour periods.</p></motion.div><motion.div initial={{ opacity: 0, y: 22 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5, delay: 0.16, ease }}><Users size={22} /><p><strong>Campus-first.</strong> Student and staff access is verified at check-in.</p></motion.div><motion.div initial={{ opacity: 0, y: 22 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5, delay: 0.24, ease }}><CheckCircle2 size={22} /><p><strong>Stay updated.</strong> Approved requests may need payment verification.</p></motion.div></section>

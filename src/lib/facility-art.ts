@@ -18,3 +18,10 @@ export const groupDetail: Record<FacilityGroup, { type: string; detail: string }
   pickleball: { type: "Multi-sport court", detail: "Quick games, social doubles, and open weekend sessions." },
   football: { type: "Outdoor field", detail: "Field schedule is being finalized with campus athletics." },
 };
+
+/** Card hover photos from /public/photos (see /credits). Football has none. */
+export const groupPhoto: Partial<Record<FacilityGroup, string>> = {
+  basketball: "/photos/basketball-blue-court.jpg",
+  volleyball: "/photos/volleyball-indoor.jpg",
+  pickleball: "/photos/pickleball-shadows.jpg",
+};
