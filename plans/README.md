@@ -8,18 +8,18 @@ Execute the plans in the order below unless the dependencies say otherwise. Each
 
 | Plan | Title | Priority | Effort | Depends on | Status |
 |------|-------|----------|--------|------------|--------|
-| 001 | Booking time list regression test | P1 | S | — | TODO |
-| 002 | Shrink sticker and logo art | P1 | S | 001 | TODO |
-| 003 | Real ball and field photos | P1 | M | 002 | TODO |
-| 004 | Tokens, type and depth | P1 | L | 002 | TODO |
-| 005 | Hero opening | P1 | M | 002, 004 | TODO (BASELINE: —, AFTER: —) |
-| 006 | Photo-led facility cards | P1 | M | 003, 004 | TODO |
-| 007 | Page-wide ball physics | P2 | L | 003, 006 | TODO |
-| 008 | Booking page cleanup | P2 | S | 003, 004 | TODO |
-| 010 | Header menus on Base UI Menu and Vaul | P2 | S | 002, 004 | TODO |
-| 011 | Booking controls on Base UI, NumberFlow total | P2 | M | 008 | TODO |
-| 012 | Cancel confirmation as Base UI AlertDialog | P3 | S | 004 | TODO |
-| 009 | Whole-site verification (run last) | P2 | S | 001–008, 010–012 | TODO |
+| 001 | Booking time list regression test | P1 | S | — | DONE (fd23519) |
+| 002 | Shrink sticker and logo art | P1 | S | 001 | DONE (058638e) |
+| 003 | Real ball and field photos | P1 | M | 002 | DONE (a097d94) |
+| 004 | Tokens, type and depth | P1 | L | 002 | DONE (ecd7f85) |
+| 005 | Hero opening | P1 | M | 002, 004 | DONE (4492fc4; WebGL peel removed by owner in 8b81855) |
+| 006 | Photo-led facility cards | P1 | M | 003, 004 | DONE (fbb0050) |
+| 007 | Page-wide ball physics | P2 | L | 003, 006 | DONE (e57d8ec) |
+| 008 | Booking page cleanup | P2 | S | 003, 004 | DONE (deaf06e) |
+| 010 | Header menus on Base UI Menu and Vaul | P2 | S | 002, 004 | DONE (8f318ff) |
+| 011 | Booking controls on Base UI, NumberFlow total | P2 | M | 008 | DONE (a3dddff) |
+| 012 | Cancel confirmation as Base UI AlertDialog | P3 | S | 004 | DONE (524fb3f) |
+| 009 | Whole-site verification (run last) | P2 | S | 001–008, 010–012 | BLOCKED: admin e2e fails on leftover cloud reservation USP-1123-057; everything else verified, record in docs/verification-2026-11.md |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with a one-line reason) | REJECTED (with a one-line rationale)
 

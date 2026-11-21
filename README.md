@@ -110,6 +110,16 @@ The site ships with defaults. Each is a database value or a small change, not a 
 - Maximum booking length (shipped: 2 blocks per court per person per day).
 - Whether admins may override an existing reservation (not built: reject it, then book).
 
+## Design and motion
+
+- **Palette and type.** Court blue `--court`, marigold `--marigold` and ink `--ink` on a cool neutral page (`--surface-page`). Figtree for the interface, Fredoka for display headlines, Space Mono for times, codes and prices. New CSS uses the tokens in `src/app/globals.css`, never raw hex.
+- **Stickers** appear only in the hero. The headline drops in one piece, then the page is ready (`hero:headline-done` window event).
+- **Balls** rest in `#ball-dock` under "Good to know" and can be thrown anywhere on the page. The physics is `src/lib/ball-world.ts`; `BallLayer` only syncs it to the DOM. Reduced motion shows a static row.
+- **Controls** use Base UI (menus, radio and checkbox groups, the cancel dialog), Vaul for the mobile drawer and NumberFlow for the live total.
+- **Art** is re-encoded with `npm run art`; a unit test caps file sizes.
+- **Readability** is guarded by `tests/e2e/readability.spec.ts` (14px floor, 16px paragraphs, no uppercase or tracked labels). Extend its page list when you add public pages.
+- **Verification record:** `docs/verification-2026-11.md`.
+
 ## Credits
 
-Photos are from Pexels. See `/credits` in the app for photographer names and links. The click sparks use Click Spark from [React Bits](https://reactbits.dev).
+Photos are from Pexels and Unsplash. See `/credits` in the app for photographer names and links. The click sparks use Click Spark from [React Bits](https://reactbits.dev).
