@@ -11,7 +11,7 @@ export default function SmoothScroll({ children }: { children: ReactNode }) {
         lerp: 0.08,
         wheelMultiplier: 0.9,
         smoothWheel: true,
-        respectReducedMotion: false,
+        respectReducedMotion: true,
         anchors: { offset: 92 },
       }}
     >

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Fredoka, Plus_Jakarta_Sans, Space_Mono } from "next/font/google";
 import ErrorBoundary from "@/components/ErrorBoundary";
-import SmoothScroll from "@/components/SmoothScroll";
+import SmoothScroll from "@/components/motion/SmoothScroll";
 import { Toaster } from "@/components/ui/sonner";
 import { SessionProvider } from "@/components/session-provider";
 import { getUser } from "@/lib/auth/dal";

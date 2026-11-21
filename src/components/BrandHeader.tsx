@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowUpRight, Menu, ShieldCheck } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowUpRight, Menu, ShieldCheck, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import logoImg from "@/assets/processed/court-club-logo.png";
@@ -16,6 +17,22 @@ export default function BrandHeader() {
   const pathname = usePathname();
   const user = useSessionUser();
   const firstName = user?.fullName.split(" ")[0] || "Account";
+  const [open, setOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+
+  // Escape closes the sheet and hands focus back to the button that opened it.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setOpen(false);
+      menuButton.current?.focus();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  const close = () => setOpen(false);
 
   return (
     <header className="site-header">
@@ -63,11 +80,49 @@ export default function BrandHeader() {
           <Link className="header-cta" href="/booking">
             Reserve now <ArrowUpRight size={15} strokeWidth={3} />
           </Link>
-          <button className="mobile-menu" aria-label="Open menu">
-            <Menu size={20} />
+          <button
+            ref={menuButton}
+            className="mobile-menu"
+            aria-label={open ? "Close menu" : "Open menu"}
+            aria-expanded={open}
+            aria-controls="mobile-sheet"
+            onClick={() => setOpen((value) => !value)}
+          >
+            {open ? <X size={20} /> : <Menu size={20} />}
           </button>
         </div>
       </div>
+      {open && (
+        <nav id="mobile-sheet" className="mobile-sheet" aria-label="Mobile navigation">
+          {navItems.map((item) => (
+            <Link key={item.href} href={item.href} onClick={close}>
+              {item.label}
+            </Link>
+          ))}
+          {user?.role === "admin" && (
+            <Link href="/admin" onClick={close}>
+              Admin
+            </Link>
+          )}
+          {user ? (
+            <>
+              <Link href="/account" onClick={close}>
+                Account
+              </Link>
+              <form action={signOut}>
+                <button type="submit">Sign out</button>
+              </form>
+            </>
+          ) : (
+            <Link href="/login" onClick={close}>
+              Sign in
+            </Link>
+          )}
+          <Link className="mobile-sheet__cta" href="/booking" onClick={close}>
+            Reserve now <ArrowUpRight size={15} strokeWidth={3} />
+          </Link>
+        </nav>
+      )}
     </header>
   );
 }

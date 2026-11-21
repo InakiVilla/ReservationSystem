@@ -19,9 +19,9 @@ export default function HomeView({ cards }: { cards: CardSummary[] }) {
           <div className="poster-star poster-star--one">✦</div><div className="poster-star poster-star--two">✦</div>
           <div className="court-ring" aria-hidden="true" /><div className="corner-arc" aria-hidden="true" /><div className="halftone" aria-hidden="true" />
           <img className="hero-sticker hero-sticker--ball" src={facilityArt.basketball.src} alt="Basketball court sticker" />
-          <img className="hero-sticker hero-sticker--volley" src={facilityArt.volleyball.src} alt="Volleyball sticker" />
-          <img className="hero-sticker hero-sticker--paddle" src={facilityArt.pickleball.src} alt="Pickleball sticker" />
-          <img className="hero-sticker hero-sticker--football" src={facilityArt.football.src} alt="Football sticker" />
+          <img className="hero-sticker hero-sticker--volley" src={facilityArt.volleyball.src} alt="Volleyball court sticker" />
+          <img className="hero-sticker hero-sticker--paddle" src={facilityArt.pickleball.src} alt="Pickleball court sticker" />
+          <img className="hero-sticker hero-sticker--football" src={facilityArt.football.src} alt="Football field sticker" />
           <div className="hero-poster__content">
             <h1 id="hero-heading">BOOK<br /><em>YOUR</em> COURT.</h1>
             <p className="hero-copy">Pick a space, lock a time, and get back to the game. Facility requests are reviewed by campus staff.</p>
