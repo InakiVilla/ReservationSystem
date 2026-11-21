@@ -27,10 +27,13 @@ test('the homepage is fully visible with reduced motion on a phone', async ({ pa
     await expect(cards.nth(i)).toHaveCSS('opacity', '1')
   }
 
-  await page.locator('.site-footer').scrollIntoViewIfNeeded()
-  const balls = page.locator('.ball-pile__ball')
+  await page.locator('#ball-dock').scrollIntoViewIfNeeded()
+  const balls = page.locator('#ball-dock img')
   await expect(balls).toHaveCount(4)
-  for (let i = 0; i < 4; i++) await expect(balls.nth(i)).toBeVisible()
+  for (let i = 0; i < 4; i++) {
+    await expect(balls.nth(i)).toBeVisible()
+    expect(await balls.nth(i).getAttribute('src')).toContain('/balls/')
+  }
 
   expect(errors).toEqual([])
 })

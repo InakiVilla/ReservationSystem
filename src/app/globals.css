@@ -169,16 +169,7 @@ button.schedule-slot { border: 0; border-right: 2px solid var(--ink); border-bot
 
 /* Sticker heading */
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
-/* Ball pile */
-.ball-pile { position: relative; display: flex; align-items: flex-end; justify-content: center; gap: 14px; width: 100%; overflow: hidden; border-bottom: 3px solid var(--ink); }
-.ball-pile__ball { flex: none; width: 88px; height: 88px; padding: 0; background: none; border: 0; border-radius: 50%; cursor: grab; touch-action: manipulation; }
-.ball-pile__ball img { display: block; width: 100%; height: 100%; object-fit: cover; background: var(--surface-page); border: 3px solid var(--ink); border-radius: 50%; user-select: none; pointer-events: none; }
-.ball-pile__ball:focus-visible { outline: 3px solid var(--court); outline-offset: 3px; }
-.ball-pile.is-physics .ball-pile__ball { position: absolute; left: 0; top: 0; will-change: transform; }
-.site-footer--pile { flex-direction: column; align-items: stretch; padding-top: 0; }
-.site-footer--pile .ball-pile { border-bottom-color: var(--marigold); margin-bottom: 18px; }
 .site-footer__row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 20px; }
-.not-found-pile { margin-top: 56px; }
 
 /* Page transition cover */
 .page-cover { position: fixed; inset: 0; z-index: 9998; background: var(--marigold); border-top: 4px solid var(--ink); pointer-events: none; transform: translateY(100%); }
@@ -221,3 +212,14 @@ button.schedule-slot { border: 0; border-right: 2px solid var(--ink); border-bot
 .facility-note { color: var(--text-2); font-size: 14px; font-weight: 600; }
 .ink-button--small { min-height: 36px; padding: 8px 14px; font-size: 14px; }
 .section-intro--split { align-items: end; }
+
+/* Page-wide balls: a fixed, click-through layer; only the balls catch the pointer. */
+.ball-dock { position: relative; height: 220px; display: flex; align-items: flex-end; justify-content: center; gap: 16px; padding-bottom: 12px; background: var(--surface-page); }
+.ball-dock__static { width: 88px; height: 88px; border-radius: 50%; object-fit: cover; }
+.ball-dock--live .ball-dock__static { visibility: hidden; }
+.ball-layer { position: fixed; inset: 0; z-index: 40; pointer-events: none; }
+.ball { position: absolute; left: 0; top: 0; width: 88px; height: 88px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: grab; pointer-events: auto; touch-action: none; will-change: transform; }
+.ball:active { cursor: grabbing; }
+.ball:focus-visible { outline: 3px solid var(--court); outline-offset: 3px; }
+.ball img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; pointer-events: none; user-select: none; }
+.site-footer__row { width: 100%; }

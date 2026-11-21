@@ -2,16 +2,14 @@
 
 import { ArrowRight, CalendarDays, CheckCircle2, ChevronRight, MapPin, Users } from "lucide-react";
 import Link from "@/components/motion/TransitionLink";
-import { motion } from "motion/react";
 import BrandHeader from "@/components/BrandHeader";
 import HeroHeadline from "@/components/motion/HeroHeadline";
 import HeroStickers from "@/components/motion/HeroStickers";
 import Image from "next/image";
-import BallPile from "@/components/motion/BallPile";
+import BallDock from "@/components/motion/BallDock";
+import BallLayer from "@/components/motion/BallLayer";
 import { facilityArt, groupDetail, groupPhoto } from "@/lib/facility-art";
 import { openLabel, type CardSummary } from "@/lib/facility-summary";
-
-const ease: [number, number, number, number] = [0.23, 1, 0.32, 1];
 
 export default function HomeView({ cards }: { cards: CardSummary[] }) {
   return (
@@ -61,9 +59,11 @@ export default function HomeView({ cards }: { cards: CardSummary[] }) {
           </div>
         </section>
 
-        <section className="rules-strip"><motion.div className="rules-strip__tag" initial={{ opacity: 0, y: 22 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5, ease }}>Good to know</motion.div><motion.div initial={{ opacity: 0, y: 22 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5, delay: 0.08, ease }}><CalendarDays size={22} /><p><strong>Book in blocks.</strong> Weekday reservations use two-hour periods.</p></motion.div><motion.div initial={{ opacity: 0, y: 22 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5, delay: 0.16, ease }}><Users size={22} /><p><strong>Campus-first.</strong> Student and staff access is verified at check-in.</p></motion.div><motion.div initial={{ opacity: 0, y: 22 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5, delay: 0.24, ease }}><CheckCircle2 size={22} /><p><strong>Stay updated.</strong> Approved requests may need payment verification.</p></motion.div></section>
+        <section className="rules-strip"><div className="rules-strip__tag">Good to know</div><div><CalendarDays size={22} /><p><strong>Book in blocks.</strong> Weekday reservations use two-hour periods.</p></div><div><Users size={22} /><p><strong>Campus-first.</strong> Student and staff access is verified at check-in.</p></div><div><CheckCircle2 size={22} /><p><strong>Stay updated.</strong> Approved requests may need payment verification.</p></div></section>
+        <BallDock />
+        <BallLayer dockId="ball-dock" />
       </main>
-      <footer className="site-footer site-footer--pile"><BallPile /><div className="site-footer__row"><p><strong>USP Reservations</strong> · Campus playbook</p><p>© {new Date().getFullYear()} USP Reservations · <Link href="/credits">Photo credits</Link></p></div></footer>
+      <footer className="site-footer"><div className="site-footer__row"><p><strong>USP Reservations</strong> · Campus playbook</p><p>© {new Date().getFullYear()} USP Reservations · <Link href="/credits">Photo credits</Link></p></div></footer>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import Link from "@/components/motion/TransitionLink";
 import BrandHeader from "@/components/BrandHeader";
-import BallPile from "@/components/motion/BallPile";
+import BallDock from "@/components/motion/BallDock";
+import BallLayer from "@/components/motion/BallLayer";
 
 export default function NotFound() {
   return (
@@ -20,9 +21,8 @@ export default function NotFound() {
         <Link href="/" className="ink-button">
           Back to courts
         </Link>
-        <div className="not-found-pile">
-          <BallPile />
-        </div>
+        <BallDock />
+        <BallLayer dockId="ball-dock" />
       </main>
     </div>
   );
