@@ -45,7 +45,7 @@ test('the time list sits right under the dates', async ({ page }) => {
 
 test('the booking page has one headline, photo thumbnails and plain counts', async ({ page }) => {
   await login(page, USERS.student)
-  await page.goto(bookingUrl('basketball', nextWeekday()))
+  await page.goto(bookingUrl('pickleball', nextWeekday()))
   await expect(page.locator('h1')).toHaveCount(1)
   await expect(page.locator('h1')).toHaveText(/^Make your\s*next move$/)
   await expect(page.locator('.booking-aside h2')).toHaveCount(0)
