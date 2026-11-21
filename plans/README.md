@@ -21,10 +21,35 @@ Execute the plans in the order below unless the dependencies say otherwise. Each
 | 012 | Cancel confirmation as Base UI AlertDialog | P3 | S | 004 | DONE (524fb3f) |
 | 009 | Whole-site verification (run last) | P2 | S | 001–008, 010–012 | BLOCKED: admin e2e fails on leftover cloud reservation USP-1123-057; everything else verified, record in docs/verification-2026-11.md |
 
-Status values: TODO | IN PROGRESS | DONE | BLOCKED (with a one-line reason) | REJECTED (with a one-line rationale)
+Status values: TODO | IN PROGRESS | DONE | BLOCKED (with a one-line reason) | REJECTED (with a one-line rationale) | PROPOSED (waiting for the owner to confirm the approach)
+
+## Audit-fix follow-ups (2026-11-21, written against `d5707dd` plus the uncommitted audit fixes)
+
+These plans come from reviewing the fixes made after the whole-repo audit (migration `20261121000004_fixes.sql`, the seed split, `getClaims`, the QR host fallback, `create_blocks`, the pending cap). They sit below plan 009 because they are unrelated to the redesign. Plan 013 first, then the rest in any order.
+
+| Plan | Title | Priority | Effort | Depends on | Status |
+|------|-------|----------|--------|------------|--------|
+| 013 | Run the database tests without Docker (PGlite harness) | P2 | M | — | DONE (uncommitted; owner chose option A) |
+| 014 | Cap waiting blocks per person, and make the cap race-proof | P2 | S | 013 (only to run SQL tests without Docker) | DONE (uncommitted; migration not applied to cloud) |
+| 015 | Unit-test the `createBlock` admin action | P2 | S | — | DONE (uncommitted) |
+| 016 | Build the QR site URL in one tested helper | P3 | S | — | DONE (uncommitted) |
+| 017 | Stop `seed-dev.sql` from running against a database with real users | P2 | S | — | DONE (uncommitted; step 2 skipped: no production project yet) |
+
+**Verified before writing:** the SQL in 014 and 017, and the test code in 015 and 016, were run in a scratch copy outside the repo. 014: all 66 SQL checks pass with the new migration, and 3 fail when the cap is loosened. 015 and 016: 14 unit tests pass. 017: the guard lets a clean database through and refuses a database with a real user.
+
+**F4 options (no Docker on the owner's machine):**
+
+- **A. In-process Postgres (plan 013).** PGlite plus a small stand-in for Supabase Auth and for the few pgTAP functions the tests use. About 10 seconds, no install, also works in CI. It is an approximation of Supabase, so it can miss problems that only real Supabase shows.
+- **B. GitHub Actions on every push.** A workflow runs `supabase start` and `npm run db:test` on a runner that has Docker. Full fidelity and free, but results arrive after a push and it does nothing for local runs. It pairs well with A (not written as a plan yet).
+- **C. Install Docker Desktop.** Full fidelity locally, but this machine has no working WSL (`wsl --status` reports "Class not registered"), so Docker Desktop would need WSL 2 enabled first, plus virtualization in the BIOS. Heavy for a school project.
+- **Not recommended:** native Postgres plus pgTAP on Windows (pgTAP is hard to build there), or testing against the cloud dev project (the Supabase CLI still needs Docker to run pgTAP against it).
+
+Recommendation: A now, B later when the repo is on GitHub.
 
 ## Dependency notes
 
+- 013 before 014: only so 014's SQL tests can run without Docker.
+- 017 step 3 can use 013's harness for its check; 013 is not required.
 - 004 before 005–008: those plans use the tokens (`--ink`, `--ease-out`, `--shadow-ink`, `--surface-*`) and the `--font-ui` variable that 004 introduces.
 - 003 before 006, 007 and 008: they need `groupPhoto.football` and `ballPhotos`.
 - 006 before 007: both edit `src/app/home-view.tsx`, so run them one after the other, never in parallel.
@@ -103,6 +128,14 @@ The owner set a standing rule: build UI from established libraries, never hand-r
 - **Removing the hard ink offset shadow entirely** (impeccable advisory): rejected. It is part of the poster identity the owner chose to keep. It is limited to the primary button, the header CTA and the facility cards.
 - **Dropping Fredoka:** rejected. It carries the poster headline, and the owner kept the poster direction. Only the interface font changes.
 - **Removing ClickSpark on the booking page:** not requested, and the click sparks are small and inside the action area. Revisit only if the owner asks.
+
+## Findings considered and rejected (audit-fix review, 2026-11-21)
+
+- **Cloud dev project `usp-reservations-dev` still has the four test accounts with the documented default password** (checked 2026-11-21): accepted by the owner while it is not the production site. Revisit before any real data or public link goes on that project.
+- **`getClaims()` does not notice a revoked session until the token expires:** PostgREST has the same lag, so the pages and the database agree. Not worth a plan.
+- **`listQueue` now loads the newest 1000 reservations into the admin page:** a documented shortcut (comment in `src/lib/data/reservations.ts`); the dev project has 33. Revisit when the queue passes a few hundred rows.
+- **The number of waiting requests (now blocks) appears in SQL, the error text and a test:** a shared constant is not worth a plan; plan 014 lists all three places.
+- **The pending cap breaking the e2e tests:** checked; the dev project has 0 pending reservations and the specs cancel what they book.
 
 ## Deferred
 

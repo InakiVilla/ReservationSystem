@@ -54,7 +54,7 @@ Next.js 16 (App Router) · Supabase (Auth, Postgres, Row Level Security) · Tail
 npm ci
 npx supabase start          # prints the API URL and keys
 cp .env.example .env.local  # then paste the URL and the anon key from the line above
-npm run db:reset            # applies supabase/migrations and supabase/seed.sql
+npm run db:reset            # applies supabase/migrations, seed.sql and seed-dev.sql (test accounts)
 npm run dev                 # http://localhost:3000
 ```
 
@@ -80,13 +80,14 @@ All use the password `password123`.
 | `staff@usp.test` | staff, 20% off |
 | `admin@usp.test` | admin |
 
-Remove these accounts from any project that is reachable from the internet.
+`seed-dev.sql` refuses to run on a database that has real users, but it does not protect an empty new project: never push it to production. Remove these accounts from any project that is reachable from the internet and holds real data.
 
 ## Tests
 
 ```bash
 npm test          # unit tests (Vitest): time, schedule, pricing, errors, ball physics
 npm run db:test   # database tests (pgTAP): RLS, double-booking, rules, decisions
+npm run db:test:lite   # the same SQL tests in-process, no Docker (an approximation, see supabase/tests/lite)
 npm run test:e2e  # browser tests (Playwright) against the running app
 npm run lint && npx tsc --noEmit && npm run build
 ```
@@ -97,7 +98,7 @@ Screenshots for the record: `SHOTS=1 npx playwright test tests/e2e/screenshots.s
 
 ## Administration
 
-**Restricting sign-up to the school domain.** The form check above can be bypassed by calling Supabase Auth directly, so the real rule lives in the database. Turn it on with one row (SQL editor, or `psql` locally):
+**Restricting sign-up to the school domain.** The form check above can be bypassed by calling Supabase Auth directly, so the real rule lives in the database. Set both: `ALLOWED_EMAIL_DOMAIN` (the friendly message) and the row below (the real gate). With only the env var, anyone can still sign up through the API. Turn the gate on with one row (SQL editor, or `psql` locally):
 
 ```sql
 insert into public.app_settings values ('allowed_email_domain', 'usp.edu.ph');
@@ -121,8 +122,8 @@ Roles are `student`, `staff`, `board` and `admin`. Only SQL can change a role.
    npx supabase link --project-ref <your-project-ref>
    npx supabase db push
    ```
-   Do not run `seed.sql` on production. It creates the test accounts above. Insert the facilities and hours from it by hand if the project is new.
-2. Decide on email confirmation (Authentication, Providers, Email, "Confirm email"). For a presentation, turn it off so sign-up works with no mail setup. For real use, keep it on and configure SMTP. The sign-up form shows "Check your email to confirm your account" when it is on.
+   Never push `seed-dev.sql` (do not use `db push --include-seed`): it creates the test accounts above with a known password. Insert the facilities and hours from `seed.sql` by hand if the project is new.
+2. Decide on email confirmation (Authentication, Providers, Email, "Confirm email"). It is off in the local `config.toml`. For a presentation, turn it off so sign-up works with no mail setup. For real use, keep it on and configure SMTP. The sign-up form shows "Check your email to confirm your account" when it is on.
 3. Deploy to Vercel and set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL` (the Vercel URL, so QR codes link to the right place) and, if wanted, `ALLOWED_EMAIL_DOMAIN`.
 4. Promote the first admin with the SQL above.
 
