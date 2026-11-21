@@ -1,8 +1,8 @@
 import type { StaticImageData } from "next/image";
-import basketballImg from "@/assets/processed/court-club-basketball-sticker.png";
-import footballImg from "@/assets/processed/court-club-football-sticker.png";
-import pickleballImg from "@/assets/processed/court-club-pickleball-sticker.png";
-import volleyballImg from "@/assets/processed/court-club-volleyball-sticker.png";
+import basketballImg from "@/assets/web/basketball-sticker.webp";
+import footballImg from "@/assets/web/football-sticker.webp";
+import pickleballImg from "@/assets/web/pickleball-sticker.webp";
+import volleyballImg from "@/assets/web/volleyball-sticker.webp";
 import type { FacilityGroup } from "@/lib/facility-summary";
 
 export const facilityArt: Record<FacilityGroup, StaticImageData> = {
