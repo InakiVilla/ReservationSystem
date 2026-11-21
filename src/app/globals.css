@@ -110,3 +110,4 @@ html.lenis, html.lenis body { height: auto; }.lenis.lenis-smooth { scroll-behavi
 .user-menu__panel { position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; display: grid; min-width: 150px; padding: 6px; background: #fffbf2; border: 2px solid #17171a; border-radius: 12px; box-shadow: 4px 4px 0 #17171a; }
 .user-menu__panel a, .user-menu__panel button { display: block; width: 100%; padding: 9px 10px; border-radius: 8px; color: #17171a; font: 700 13px var(--font-jakarta), sans-serif; text-align: left; text-decoration: none; background: none; border: 0; cursor: pointer; }
 .user-menu__panel a:hover, .user-menu__panel button:hover { background: #f5a93b; }
+.facility-note { color: #615d56; font: 700 12px var(--font-mono-space), monospace; }
