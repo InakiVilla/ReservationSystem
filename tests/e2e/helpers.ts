@@ -1,0 +1,74 @@
+import { createClient } from '@supabase/supabase-js'
+import { expect, type Browser, type Page } from '@playwright/test'
+
+export const USERS = {
+  student: 'student@usp.test',
+  student2: 'student2@usp.test',
+  admin: 'admin@usp.test',
+} as const
+export const PASSWORD = 'password123'
+
+export async function login(page: Page, email: string) {
+  await page.goto('/login')
+  await page.fill('input[name=email]', email)
+  await page.fill('input[name=password]', PASSWORD)
+  await page.click('.auth-card button[type=submit]')
+  await page.waitForURL((url) => !url.pathname.startsWith('/login'))
+}
+
+/** Today in Manila as YYYY-MM-DD. */
+export const manilaToday = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10)
+
+/** The next Monday to Friday after today, in Manila. */
+export function nextWeekday(): string {
+  const d = new Date(Date.now() + 8 * 3600e3)
+  do d.setUTCDate(d.getUTCDate() + 1)
+  while ([0, 6].includes(d.getUTCDay()))
+  return d.toISOString().slice(0, 10)
+}
+
+export const bookingUrl = (facility: string, date: string) => `/booking?facility=${facility}&date=${date}`
+
+/** Picks a block, sends the request, and returns the reservation code. */
+export async function bookBlock(page: Page, opts: { facility: string; date: string; time: string }) {
+  await page.goto(bookingUrl(opts.facility, opts.date))
+  await page.click(`button.slot-choice:has-text("${opts.time}")`)
+  await page.click('button:has-text("Send request")')
+  await page.waitForSelector('.request-success')
+  return (await page.locator('.request-success .eyebrow').innerText()).trim()
+}
+
+/** Cancels every upcoming request the user has, so the next run starts with free slots. */
+export async function cancelAll(browser: Browser, email: string) {
+  const context = await browser.newContext()
+  const page = await context.newPage()
+  page.on('dialog', (dialog) => dialog.accept())
+  await login(page, email)
+  for (let i = 0; i < 20; i++) {
+    await page.goto('/passes')
+    const cancel = page.locator('button:has-text("Cancel request")')
+    if ((await cancel.count()) === 0) break
+    await cancel.click()
+    await expect(page.locator('text=Request cancelled.')).toBeVisible()
+  }
+  await context.close()
+}
+
+/** Reads the check-in token of one of the user's own reservations, through their own session. */
+export async function tokenFor(email: string, code: string): Promise<string> {
+  const supabase = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+  )
+  const { error: signInError } = await supabase.auth.signInWithPassword({ email, password: PASSWORD })
+  if (signInError) throw signInError
+  const { data, error } = await supabase
+    .from('reservations')
+    .select('check_in_tokens ( token )')
+    .eq('code', code)
+    .single()
+  if (error) throw error
+  const token = (data.check_in_tokens as unknown as { token: string } | null)?.token
+  if (!token) throw new Error(`No check-in token for ${code}`)
+  return token
+}
