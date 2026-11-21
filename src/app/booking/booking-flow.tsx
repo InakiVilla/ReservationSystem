@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, Check, CheckCircle2, Clock3, Sparkles } from "lu
 import Link from "next/link";
 import BrandHeader from "@/components/BrandHeader";
 import { facilities, facilityImages, type FacilityId } from "@/lib/facilities";
-import { useUser } from "@/components/user-provider";
+import { ROLE_DISCOUNT, type UserRole } from "@/lib/pricing";
 
 // --- 1. DATE GENERATOR ---
 const generateDates = (numDays: number) => {
@@ -56,7 +56,7 @@ const weekendSlots = [
 ];
 
 // --- 3. MAIN COMPONENT ---
-export default function BookingFlow({ initialFacilityId }: { initialFacilityId: FacilityId }) {
+export default function BookingFlow({ initialFacilityId, role }: { initialFacilityId: FacilityId; role: UserRole }) {
   const [dates, setDates] = useState(fallbackDates); 
 
   useEffect(() => {
@@ -77,7 +77,7 @@ export default function BookingFlow({ initialFacilityId }: { initialFacilityId: 
   const totalSlotsCount = Object.values(selections).flat().length; // Total across all courts
 
   // Pricing Math
-  const { role, discount } = useUser();
+  const discount = ROLE_DISCOUNT[role];
   const basePrice = 1000.00 * totalSlotsCount; 
   const discountAmount = basePrice * discount;
   const finalPrice = basePrice - discountAmount;
@@ -403,8 +403,8 @@ export default function BookingFlow({ initialFacilityId }: { initialFacilityId: 
                         location: facilityId === "pickleball" ? "WEST CAMPUS" : "ATHLETICS CENTER",
                         players: facilityId === "basketball" ? 10 : (4 * activeCourts.length || 4),
                         status: role === "admin" ? "CONFIRMED" : "PENDING REVIEW",
-                        person: role === "guest" ? "Guest Player" : role === "staff" ? "Staff Member" : role === "board" ? "Board Member" : "Facility Desk",
-                        role: role === "guest" ? "Guest" : role.charAt(0).toUpperCase() + role.slice(1),
+                        person: role === "student" ? "Student" : role === "staff" ? "Staff Member" : role === "board" ? "Board Member" : "Facility Desk",
+                        role: role.charAt(0).toUpperCase() + role.slice(1),
                         items: bookingItems // Save the array of specific courts here!
                       };
 

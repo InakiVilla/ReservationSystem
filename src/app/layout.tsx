@@ -3,8 +3,8 @@ import { Fredoka, Plus_Jakarta_Sans, Space_Mono } from "next/font/google";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import SmoothScroll from "@/components/SmoothScroll";
 import { Toaster } from "@/components/ui/sonner";
-import { UserProvider } from "@/components/user-provider";
-import DemoSwitcher from "@/components/demo-switcher";
+import { SessionProvider } from "@/components/session-provider";
+import { getUser } from "@/lib/auth/dal";
 import "./globals.css";
 
 const fredoka = Fredoka({
@@ -29,23 +29,21 @@ export const metadata: Metadata = {
     "One clear place for students and staff to check sports facilities, find open time slots, and send a reservation request.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const user = await getUser();
+
   return (
     <html
       lang="en"
       className={`${fredoka.variable} ${plusJakartaSans.variable} ${spaceMono.variable} antialiased`}
     >
       <body>
-        <UserProvider>
+        <SessionProvider user={user}>
           <ErrorBoundary>
             <SmoothScroll>{children}</SmoothScroll>
           </ErrorBoundary>
-          
-          {/* Floating UI for your pitch */}
-          <DemoSwitcher />
-          
           <Toaster />
-        </UserProvider>
+        </SessionProvider>
       </body>
     </html>
   );

@@ -4,7 +4,8 @@ import { ArrowUpRight, Menu, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import logoImg from "@/assets/processed/court-club-logo.png";
-import { useUser } from "@/components/user-provider";
+import { useSessionUser } from "@/components/session-provider";
+import { signOut } from "@/app/(auth)/actions";
 
 const navItems = [
   { label: "Find a court", href: "/" },
@@ -13,7 +14,8 @@ const navItems = [
 
 export default function BrandHeader() {
   const pathname = usePathname();
-  const { role } = useUser();
+  const user = useSessionUser();
+  const firstName = user?.fullName.split(" ")[0] || "Account";
 
   return (
     <header className="site-header">
@@ -37,10 +39,25 @@ export default function BrandHeader() {
           ))}
         </nav>
         <div className="header-actions">
-          {role === "admin" && (
+          {user?.role === "admin" && (
             <Link href="/admin" className="admin-link">
               <ShieldCheck size={16} strokeWidth={2.5} />
               <span>Admin</span>
+            </Link>
+          )}
+          {user ? (
+            <details className="user-menu">
+              <summary>{firstName}</summary>
+              <div className="user-menu__panel">
+                <Link href="/account">Account</Link>
+                <form action={signOut}>
+                  <button type="submit">Sign out</button>
+                </form>
+              </div>
+            </details>
+          ) : (
+            <Link className="nav-link" href="/login">
+              Sign in
             </Link>
           )}
           <Link className="header-cta" href="/booking">
