@@ -18,6 +18,10 @@ describe('mapBookingError', () => {
     expect(mapBookingError({ message })).toBe(expected)
   })
 
+  test('a malformed time range from a crafted request is just outside hours', () => {
+    expect(mapBookingError({ code: '23514' })).toBe('That time is outside opening hours.')
+  })
+
   test('anything else is generic and never leaks the raw error', () => {
     expect(mapBookingError({ code: '42P01', message: 'relation "x" does not exist' })).toBe(
       'Something went wrong. Try again.',

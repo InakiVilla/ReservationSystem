@@ -17,5 +17,7 @@ export function validateSignup(input: SignupInput, allowedDomain?: string): stri
 /** Only allow same-site relative paths after sign-in. */
 export function safeNext(value: FormDataEntryValue | null | undefined): string {
   const next = typeof value === 'string' ? value : ''
-  return next.startsWith('/') && !next.startsWith('//') ? next : '/'
+  // A single leading slash, then no second slash or backslash (browsers read "\" as "/"),
+  // and no control characters. Anything else could send the user to another site.
+  return /^\/(?![/\\])[^\\\u0000-\u001f]*$/.test(next) ? next : '/'
 }

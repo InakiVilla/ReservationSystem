@@ -15,6 +15,16 @@ function adminError(message: string): string {
   return "Something went wrong. Try again.";
 }
 
+const SIGN_IN: ActionResult = { ok: false, error: "Please sign in again." };
+
+/** An expired session would otherwise reach Postgres as anon and come back as a generic error. */
+async function signedIn(supabase: Awaited<ReturnType<typeof createClient>>) {
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  return Boolean(user);
+}
+
 function refresh() {
   revalidatePath("/admin");
   revalidatePath("/passes");
@@ -28,6 +38,7 @@ export async function decideReservation(
   note?: string,
 ): Promise<ActionResult> {
   const supabase = await createClient();
+  if (!(await signedIn(supabase))) return SIGN_IN;
   const { error } = await supabase.rpc("decide_reservation", {
     p_id: id,
     p_decision: decision,
@@ -40,6 +51,7 @@ export async function decideReservation(
 
 export async function verifyPayment(id: string): Promise<ActionResult> {
   const supabase = await createClient();
+  if (!(await signedIn(supabase))) return SIGN_IN;
   const { error } = await supabase.rpc("verify_payment", { p_id: id });
   if (error) return { ok: false, error: adminError(error.message) };
   refresh();
@@ -53,6 +65,7 @@ export async function createBlock(input: {
   reason: string;
 }): Promise<ActionResult> {
   const supabase = await createClient();
+  if (!(await signedIn(supabase))) return SIGN_IN;
   const { data: rows, error: availabilityError } = await supabase.rpc("get_availability", { p_date: input.date });
   if (availabilityError) return { ok: false, error: adminError(availabilityError.message) };
 

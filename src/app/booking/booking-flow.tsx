@@ -11,6 +11,7 @@ import Sparks from "@/components/motion/Sparks";
 import { facilityArt } from "@/lib/facility-art";
 import type { AvailabilityRow, FacilityGroup, FacilityRow } from "@/lib/facility-summary";
 import { formatPhp, timeRangeLabel } from "@/lib/format";
+import { openPicks } from "@/lib/booking-picks";
 import { priceQuote, type UserRole } from "@/lib/pricing";
 import type { BookingDate } from "@/lib/time";
 import { submitReservation } from "./actions";
@@ -108,7 +109,9 @@ export default function BookingFlow({
   const [group, setGroup] = useState<FacilityGroup>(initialGroup);
   const [courtId, setCourtId] = useState<string>(byGroup(initialGroup)[0]?.id ?? "");
   // facility id -> picked block start times (ISO)
-  const [selections, setSelections] = useState<Record<string, string[]>>({});
+  const [picked, setSelections] = useState<Record<string, string[]>>({});
+  // Picks that someone else has since taken drop out on their own.
+  const selections = openPicks(picked, availability);
   const [paymentRef, setPaymentRef] = useState("");
   const [receipt, setReceipt] = useState<Receipt | null>(null);
 

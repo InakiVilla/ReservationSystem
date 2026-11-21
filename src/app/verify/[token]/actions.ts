@@ -5,6 +5,10 @@ import { createClient } from "@/lib/supabase/server";
 
 export async function checkIn(token: string): Promise<{ ok: boolean; error?: string }> {
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "Please sign in again." };
   const { error } = await supabase.rpc("check_in", { p_token: token });
   if (error) {
     if (error.message.startsWith("BAD_STATE")) {

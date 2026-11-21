@@ -36,23 +36,34 @@ export default function HeroStickers({ stickers }: { stickers: Sticker[] }) {
     // Mouse and trackpad only. Touch and reduced motion keep the static stickers.
     mm.add(`${MOTION_OK} and (hover: hover) and (pointer: fine)`, () => {
       if (!hasWebGL2()) return;
-      const measured = imgs.current.flatMap((img, i): Placed[] => {
-        const hero = img?.offsetParent as HTMLElement | null;
-        if (!img || !hero) return [];
-        return [
-          {
-            key: stickers[i].key,
-            width: img.offsetWidth,
-            // StickerPeel positions are offsets from the middle of its parent, the hero.
-            x: img.offsetLeft + img.offsetWidth / 2 - hero.clientWidth / 2,
-            y: img.offsetTop + img.offsetHeight / 2 - hero.clientHeight / 2,
-          },
-        ];
-      });
-      setPlaced(measured);
-      // Give WebGL a moment to draw before the plain image steps aside.
-      timer = setTimeout(() => setSwapped(true), 350);
+      let cancelled = false;
+
+      // The plain <img> only steps aside once the WebGL component has actually loaded. If the
+      // chunk fails or is slow, the static stickers stay exactly where they are.
+      import("@/components/StickerPeel")
+        .then(() => {
+          if (cancelled) return;
+          const measured = imgs.current.flatMap((img, i): Placed[] => {
+            const hero = img?.offsetParent as HTMLElement | null;
+            if (!img || !hero) return [];
+            return [
+              {
+                key: stickers[i].key,
+                width: img.offsetWidth,
+                // StickerPeel positions are offsets from the middle of its parent, the hero.
+                x: img.offsetLeft + img.offsetWidth / 2 - hero.clientWidth / 2,
+                y: img.offsetTop + img.offsetHeight / 2 - hero.clientHeight / 2,
+              },
+            ];
+          });
+          setPlaced(measured);
+          // Give WebGL a moment to draw before the plain image steps aside.
+          timer = setTimeout(() => setSwapped(true), 350);
+        })
+        .catch(() => {});
+
       return () => {
+        cancelled = true;
         clearTimeout(timer);
         setSwapped(false);
         setPlaced(null);

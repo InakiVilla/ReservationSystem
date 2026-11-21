@@ -11,6 +11,8 @@ const BY_CODE: [string, string][] = [
 /** Turns a Postgres error from create_reservation into copy that is safe to show. */
 export function mapBookingError(e: { code?: string; message?: string }): string {
   if (e.code === "23P01") return "Someone just took that slot. Pick another time.";
+  // 23514: a crafted request with a missing or open-ended time range.
+  if (e.code === "23514") return "That time is outside opening hours.";
   const message = e.message ?? "";
   for (const [code, text] of BY_CODE) {
     if (message.startsWith(code)) return text;

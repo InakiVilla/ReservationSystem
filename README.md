@@ -31,7 +31,7 @@ npm run dev                 # http://localhost:3000
 | `NEXT_PUBLIC_SUPABASE_URL` | `http://127.0.0.1:54321` locally |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | the anon or publishable key |
 | `NEXT_PUBLIC_SITE_URL` | where the site runs. QR codes link to `<site>/verify/<token>` |
-| `ALLOWED_EMAIL_DOMAIN` | optional, for example `usp.edu.ph`. Empty means anyone can sign up |
+| `ALLOWED_EMAIL_DOMAIN` | optional, for example `usp.edu.ph`. Gives a friendly message on the sign-up form. Empty means anyone can sign up |
 
 The app never uses the service-role key.
 
@@ -47,6 +47,18 @@ All use the password `password123`.
 | `admin@usp.test` | admin |
 
 Remove these accounts from any project that is reachable from the internet.
+
+## Restricting sign-up to the school domain
+
+The form check above can be bypassed by calling Supabase Auth directly, so the real rule lives in the database. Turn it on with one row (SQL editor, or `psql` locally):
+
+```sql
+insert into public.app_settings values ('allowed_email_domain', 'usp.edu.ph');
+-- and to turn it off again:
+delete from public.app_settings where key = 'allowed_email_domain';
+```
+
+Anyone whose email does not end in that domain is refused at sign-up, whichever way they try.
 
 ## Tests
 

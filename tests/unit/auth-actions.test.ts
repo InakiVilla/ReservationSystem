@@ -22,3 +22,17 @@ describe('validateSignup', () => {
     expect(validateSignup({ ...ok, email: 'a@gmail.com' }, '')).toBeNull()
   })
 })
+
+import { safeNext } from '@/lib/auth/validate'
+
+describe('safeNext', () => {
+  test('keeps same-site paths', () => {
+    expect(safeNext('/booking?facility=basketball')).toBe('/booking?facility=basketball')
+  })
+  test.each(['//evil.com', '/\\evil.com', '/\\/evil.com', 'https://evil.com', '/\t/evil.com', '', null])(
+    'sends %j to the homepage',
+    (value) => {
+      expect(safeNext(value)).toBe('/')
+    },
+  )
+})
