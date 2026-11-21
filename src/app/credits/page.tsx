@@ -24,7 +24,7 @@ export default function Credits() {
               <span>credits.</span>
             </h1>
           </div>
-          <p>Photos are free to use from Pexels. The sticker art is original to this site.</p>
+          <p>Photos are free to use from Pexels. The sticker art is original to this site. The peelable stickers use the Sticker Peel component from React Bits (reactbits.dev).</p>
         </div>
         <ul className="credits-list">
           {photos.map((p) => (

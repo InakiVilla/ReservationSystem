@@ -5,6 +5,7 @@ import Link from "next/link";
 import { motion } from "motion/react";
 import BrandHeader from "@/components/BrandHeader";
 import HeroHeadline from "@/components/motion/HeroHeadline";
+import HeroStickers from "@/components/motion/HeroStickers";
 import { facilityArt, groupDetail } from "@/lib/facility-art";
 import { openLabel, type CardSummary } from "@/lib/facility-summary";
 
@@ -19,10 +20,14 @@ export default function HomeView({ cards }: { cards: CardSummary[] }) {
           <div className="poster-line poster-line--three" /><div className="poster-line poster-line--four" />
           <div className="poster-star poster-star--one">✦</div><div className="poster-star poster-star--two">✦</div>
           <div className="court-ring" aria-hidden="true" /><div className="corner-arc" aria-hidden="true" /><div className="halftone" aria-hidden="true" />
-          <img className="hero-sticker hero-sticker--ball" src={facilityArt.basketball.src} alt="Basketball court sticker" />
-          <img className="hero-sticker hero-sticker--volley" src={facilityArt.volleyball.src} alt="Volleyball court sticker" />
-          <img className="hero-sticker hero-sticker--paddle" src={facilityArt.pickleball.src} alt="Pickleball court sticker" />
-          <img className="hero-sticker hero-sticker--football" src={facilityArt.football.src} alt="Football field sticker" />
+          <HeroStickers
+            stickers={[
+              { key: "basketball", src: facilityArt.basketball.src, alt: "Basketball court sticker", className: "hero-sticker--ball" },
+              { key: "volleyball", src: facilityArt.volleyball.src, alt: "Volleyball court sticker", className: "hero-sticker--volley" },
+              { key: "pickleball", src: facilityArt.pickleball.src, alt: "Pickleball court sticker", className: "hero-sticker--paddle" },
+              { key: "football", src: facilityArt.football.src, alt: "Football field sticker", className: "hero-sticker--football" },
+            ]}
+          />
           <div className="hero-poster__content">
             <HeroHeadline id="hero-heading" />
             <p className="hero-copy">Pick a space, lock a time, and get back to the game. Facility requests are reviewed by campus staff.</p>

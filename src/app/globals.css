@@ -156,3 +156,7 @@ button.schedule-slot { border: 0; border-right: 2px solid #17171a; border-bottom
 .nav-link--active { position: relative; text-decoration: none; }
 .nav-link--active::after { content: ""; position: absolute; left: 0; right: 0; bottom: -7px; height: 3px; background: #f5a93b; }
 .hero-mask { overflow: clip; overflow-clip-margin: 14px; }
+
+/* Peelable hero stickers */
+.hero-sticker--swapped { visibility: hidden; }
+.hero-peel { z-index: 1; }
