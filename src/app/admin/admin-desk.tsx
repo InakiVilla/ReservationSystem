@@ -1,0 +1,232 @@
+"use client";
+
+import { useMemo, useState, useTransition } from "react";
+import { CalendarDays, Check, ClipboardCheck, Clock3, Search, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import BrandHeader from "@/components/BrandHeader";
+import type { CalendarGrid } from "@/lib/calendar-grid";
+import type { AuditEntry } from "@/lib/data/audit";
+import type { AvailabilityRow, FacilityRow } from "@/lib/facility-summary";
+import { formatPhp } from "@/lib/format";
+import type { PaymentStatus, QueueItem, ReservationStatus } from "@/lib/reservation-view";
+import type { BookingDate } from "@/lib/time";
+import BlockForm from "./block-form";
+import CourtsCalendar from "./courts-calendar";
+import { decideReservation, verifyPayment } from "./actions";
+
+type FilterState = "All" | "Pending" | "Approved" | "Rejected";
+const FILTERS: FilterState[] = ["All", "Pending", "Approved", "Rejected"];
+
+const STATE_LABEL: Record<ReservationStatus, string> = {
+  pending: "Pending",
+  approved: "Approved",
+  rejected: "Rejected",
+  cancelled: "Cancelled",
+  completed: "Checked in",
+};
+
+const PAYMENT_LABEL: Record<PaymentStatus, string> = {
+  not_required: "Not required",
+  unpaid: "Unpaid",
+  submitted: "Submitted",
+  verified: "Verified",
+};
+
+const AUDIT_LABEL: Record<string, string> = {
+  "reservation.create": "Request created",
+  "reservation.approve": "Request approved",
+  "reservation.reject": "Request rejected",
+  "reservation.cancel": "Request cancelled",
+  "payment.verify": "Payment verified",
+  "block.create": "Court blocked",
+  check_in: "Checked in",
+};
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+const dayLabel = (iso: string) => {
+  const [y, m, d] = iso.split("-").map(Number);
+  return `${WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}, ${MONTHS[m - 1]} ${d}`;
+};
+
+const auditTime = (iso: string) =>
+  new Date(iso).toLocaleString("en-US", { timeZone: "Asia/Manila", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+
+export default function AdminDesk({
+  queue,
+  facilities,
+  availability,
+  grid,
+  audit,
+  dates,
+  dateIso,
+}: {
+  queue: QueueItem[];
+  facilities: FacilityRow[];
+  availability: AvailabilityRow[];
+  grid: CalendarGrid;
+  audit: AuditEntry[];
+  dates: BookingDate[];
+  dateIso: string;
+}) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [filter, setFilter] = useState<FilterState>("All");
+  const [query, setQuery] = useState("");
+  const [highlight, setHighlight] = useState<string | null>(null);
+  const [prefill, setPrefill] = useState<{ facilityId: string; start: string; n: number } | null>(null);
+  const [notice, setNotice] = useState("Review requests and protect every open slot.");
+
+  const today = dates[0];
+  const todayLabel = `${today.day} · ${today.month} ${today.date}, ${today.year}`;
+
+  const pendingCount = queue.filter((r) => r.status === "pending").length;
+  const [nowMs] = useState(() => Date.now());
+  const nextCheckIn = queue
+    .filter((r) => r.status === "approved")
+    .flatMap((r) => r.items.map((i) => ({ r, i })))
+    .filter(({ i }) => new Date(i.end).getTime() > nowMs)
+    .sort((a, b) => a.i.start.localeCompare(b.i.start))[0];
+
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return queue.filter((r) => {
+      if (filter !== "All" && STATE_LABEL[r.status] !== filter) return false;
+      if (!q) return true;
+      return [r.code, r.userName, ...r.items.map((i) => i.facilityName)].some((v) => v.toLowerCase().includes(q));
+    });
+  }, [queue, filter, query]);
+
+  const run = (task: () => Promise<{ ok: boolean; error?: string }>, success: string) =>
+    startTransition(async () => {
+      const res = await task();
+      if (res.ok) {
+        setNotice(success);
+        toast(success);
+        router.refresh();
+      } else {
+        toast.error(res.error ?? "Something went wrong. Try again.");
+      }
+    });
+
+  const approve = (r: QueueItem) => run(() => decideReservation(r.id, "approved"), `Approved ${r.code}.`);
+  const reject = (r: QueueItem) => {
+    const note = window.prompt(`Reject ${r.code}? Add a note for the requester (optional).`);
+    if (note === null) return;
+    run(() => decideReservation(r.id, "rejected", note), `Rejected ${r.code}.`);
+  };
+
+  const pickRequest = (code: string) => {
+    setFilter("All");
+    setQuery("");
+    setHighlight(code);
+    setTimeout(() => document.getElementById(`req-${code}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 0);
+  };
+
+  const pickOpen = (facilityId: string, start: string) => {
+    setPrefill({ facilityId, start, n: (prefill?.n ?? 0) + 1 });
+    setTimeout(() => document.getElementById("block")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
+  };
+
+  const changeDate = (iso: string) => router.replace(`/admin?date=${iso}`, { scroll: false });
+
+  return (
+    <div className="app-shell admin-shell">
+      <BrandHeader />
+      <main className="admin-page">
+        <aside className="admin-rail">
+          <p className="admin-rail__label">USP FACILITY DESK</p>
+          <h1>Facility<br /><span>desk.</span></h1>
+          <nav className="admin-nav" aria-label="Admin navigation">
+            <a className="admin-nav__item admin-nav__item--active" href="#overview"><ClipboardCheck size={18} /> Overview</a>
+            <a className="admin-nav__item" href="#requests"><CalendarDays size={18} /> Reservations <b>{pendingCount}</b></a>
+            <a className="admin-nav__item" href="#calendar"><Clock3 size={18} /> Courts calendar</a>
+          </nav>
+          <div className="admin-rail__note"><span>LOGGED</span><p>Every decision is recorded in the audit list below.</p></div>
+        </aside>
+
+        <section className="admin-content">
+          <header className="admin-content__header">
+            <div><p className="eyebrow">{todayLabel}</p><h2 id="overview">Reservation desk</h2></div>
+            <div className="admin-search"><Search size={17} /><input aria-label="Search reservations" placeholder="Search reservation ID or name" value={query} onChange={(e) => setQuery(e.target.value)} /></div>
+          </header>
+          <p className="admin-notice">{notice}</p>
+
+          <div className="stat-row">
+            <article className="admin-stat"><span className="stat-icon stat-icon--yellow"><ClipboardCheck size={19} /></span><div><small>AWAITING REVIEW</small><strong>{String(pendingCount).padStart(2, "0")}</strong><p>Requests need a decision</p></div></article>
+            <article className="admin-stat"><span className="stat-icon stat-icon--blue"><CalendarDays size={19} /></span><div><small>IN THE QUEUE</small><strong>{String(queue.length).padStart(2, "0")}</strong><p>Reservations on file</p></div></article>
+            <article className="admin-stat"><span className="stat-icon stat-icon--ink"><Clock3 size={19} /></span><div><small>NEXT CHECK-IN</small><strong>{nextCheckIn ? nextCheckIn.i.label : "—"}</strong><p>{nextCheckIn ? `${nextCheckIn.i.facilityName} · ${dayLabel(nextCheckIn.r.bookingDate)}` : "No confirmed visits yet"}</p></div></article>
+          </div>
+
+          <section id="requests" className="request-table-wrap">
+            <div className="table-heading"><div><p className="eyebrow">ACTION QUEUE</p><h3>Requests to review</h3></div></div>
+            <div className="reservation-filters" aria-label="Reservation status filters">
+              {FILTERS.map((state) => (
+                <button key={state} className={filter === state ? "reservation-filter reservation-filter--active" : "reservation-filter"} onClick={() => setFilter(state)} aria-pressed={filter === state}>
+                  {state}<span>{state === "All" ? queue.length : queue.filter((r) => STATE_LABEL[r.status] === state).length}</span>
+                </button>
+              ))}
+            </div>
+            <div className="request-table">
+              <div className="request-row request-row--header"><span>REQUEST</span><span>FACILITY &amp; TIME</span><span>PAYMENT</span><span>STATUS</span><span>ACTION</span></div>
+              {visible.map((r) => (
+                <div className={highlight === r.code ? "request-row request-row--highlight" : "request-row"} key={r.id} id={`req-${r.code}`}>
+                  <div><strong>{r.userName || "Unnamed"}</strong><p>{r.code} · {r.userRole}</p></div>
+                  <div>
+                    <strong>{[...new Set(r.items.map((i) => i.facilityName))].join(", ")}</strong>
+                    <p>{dayLabel(r.bookingDate)} · {r.items.map((i) => i.label).join(", ")}</p>
+                  </div>
+                  <div>
+                    <span className="payment-label">{PAYMENT_LABEL[r.paymentStatus]}{r.totalPhp > 0 ? ` · ${formatPhp(r.totalPhp)}` : ""}</span>
+                    {r.paymentRef && <p className="payment-ref">Ref {r.paymentRef}</p>}
+                    {r.paymentStatus === "submitted" && (
+                      <button className="reservation-filter" disabled={pending} onClick={() => run(() => verifyPayment(r.id), `Payment verified for ${r.code}.`)}>Verify</button>
+                    )}
+                  </div>
+                  <span className={r.status === "approved" ? "admin-state admin-state--approved" : r.status === "rejected" || r.status === "cancelled" ? "admin-state admin-state--rejected" : "admin-state"}>{STATE_LABEL[r.status]}</span>
+                  <div className="row-actions">
+                    {r.status === "pending" && (
+                      <>
+                        <button className="approve-action" disabled={pending} onClick={() => approve(r)} aria-label={`Approve ${r.code}`}><Check size={17} /></button>
+                        <button className="reject-action" disabled={pending} onClick={() => reject(r)} aria-label={`Reject ${r.code}`}><X size={17} /></button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              ))}
+              {visible.length === 0 && <p className="filter-empty">No {filter.toLowerCase()} reservations match this view.</p>}
+            </div>
+          </section>
+
+          <CourtsCalendar grid={grid} dates={dates} dateIso={dateIso} onDateChange={changeDate} onPickRequest={pickRequest} onPickOpen={pickOpen} />
+
+          <BlockForm
+            key={prefill?.n ?? 0}
+            facilities={facilities}
+            availability={availability}
+            dateIso={dateIso}
+            initialFacilityId={prefill?.facilityId}
+            initialStart={prefill?.start}
+          />
+
+          <section className="request-table-wrap">
+            <div className="table-heading"><div><p className="eyebrow">AUDIT</p><h3>Recent activity</h3></div></div>
+            <div className="request-table">
+              {audit.length === 0 && <p className="filter-empty">Nothing has happened yet.</p>}
+              {audit.map((a) => (
+                <div className="audit-row" key={a.id}>
+                  <strong>{AUDIT_LABEL[a.action] ?? a.action}</strong>
+                  <span>{a.code ?? ""}</span>
+                  <span>{a.actorName}</span>
+                  <span>{auditTime(a.createdAt)}</span>
+                </div>
+              ))}
+            </div>
+          </section>
+        </section>
+      </main>
+    </div>
+  );
+}

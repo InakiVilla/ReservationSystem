@@ -117,3 +117,16 @@ html.lenis, html.lenis body { height: auto; }.lenis.lenis-smooth { scroll-behavi
 
 .qr-svg { width: 100%; max-width: 220px; margin: 0 auto; padding: 8px; background: #fff; border: 2px solid #17171a; border-radius: 12px; aspect-ratio: 1; }
 
+
+/* Admin desk additions */
+.schedule-scroll { overflow-x: auto; }
+button.schedule-slot { border: 0; border-right: 2px solid #17171a; border-bottom: 2px solid #17171a; cursor: pointer; font: inherit; text-align: left; }
+.schedule-slot--closed { background: #efeae0; color: #8a847a; }
+.schedule-slot small { display: block; font-size: 12px; }
+.request-row--highlight { outline: 3px solid #f5a93b; outline-offset: -3px; background: #fff5de; }
+.payment-ref { margin: 2px 0 0; font: 700 12px var(--font-mono-space), monospace; color: #615d56; }
+.block-form { margin-top: 0; box-shadow: none; border: 0; padding: 18px 0 0; }
+.block-form fieldset { border: 0; padding: 0; margin: 0; }
+.block-form__option { display: flex; align-items: center; gap: 9px; padding: 6px 0; font: 700 13px var(--font-jakarta), sans-serif; }
+.auth-field select { min-height: 46px; padding: 10px 14px; background: #fffbf2; border: 2px solid #17171a; border-radius: 10px; color: #17171a; font: 600 15px var(--font-jakarta), sans-serif; }
+.audit-row { display: grid; grid-template-columns: 1.2fr 1fr 1fr 1fr; gap: 12px; padding: 11px 8px; border-top: 1px dashed #c8c2b6; font: 700 12px var(--font-mono-space), monospace; }
