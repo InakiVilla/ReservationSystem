@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { CalendarDays, CheckCircle2, Download, MapPin, QrCode, ShieldCheck, Ticket } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/motion/TransitionLink";
 import { useRouter } from "next/navigation";
 import { toPng } from "html-to-image";
 import { toast } from "sonner";
@@ -90,7 +90,7 @@ export default function PassView({
     <div className="app-shell app-shell--cream">
       <BrandHeader />
       <main className="passes-page">
-        <div className="page-heading">
+        <div className="page-heading" data-reveal>
           <div>
             <p className="eyebrow"><CheckCircle2 size={15} fill="currentColor" /> MY BOOKINGS</p>
             <h1>Ready when<br /><span>the whistle blows.</span></h1>

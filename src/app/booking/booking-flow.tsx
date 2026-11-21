@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, Clock3, Sparkles } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/motion/TransitionLink";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import BrandHeader from "@/components/BrandHeader";
@@ -209,7 +209,7 @@ export default function BookingFlow({
     <div className="app-shell app-shell--cream">
       <BrandHeader />
       <main>
-        <section className="booking-page-intro">
+        <section className="booking-page-intro" data-reveal>
           <Link href="/" className="back-link"><ArrowLeft size={16} /> Back to courts</Link>
           <p className="eyebrow"><Sparkles size={15} /> RESERVATION REQUEST</p>
           <h1>Make your<br /><span>next move.</span></h1>

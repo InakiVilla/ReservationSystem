@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight, CalendarDays, CheckCircle2, ChevronRight, MapPin, Users, Zap } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/motion/TransitionLink";
 import { motion } from "motion/react";
 import BrandHeader from "@/components/BrandHeader";
 import HeroHeadline from "@/components/motion/HeroHeadline";
@@ -42,7 +42,7 @@ export default function HomeView({ cards }: { cards: CardSummary[] }) {
         </section>
 
         <section id="facilities" className="facilities-section"><GravityTrail images={trailPhotos}>
-          <motion.div className="section-intro section-intro--split" initial={{ opacity: 0, y: 28 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-80px" }} transition={{ duration: 0.6, ease }}><div><p className="eyebrow"><Zap size={15} fill="currentColor" /> PLAY YOUR WAY</p><h2>Choose your<br /><span><StickerHeading stickers={[facilityArt.basketball, facilityArt.volleyball, facilityArt.pickleball, facilityArt.football]}>home court.</StickerHeading></span></h2></div><p>Every booking follows campus operating hours. Weekday courts open from <strong>7:00 PM to 11:00 PM</strong>; weekend times depend on the facility.</p></motion.div>
+          <motion.div className="section-intro section-intro--split" initial={{ opacity: 0, y: 28 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-80px" }} transition={{ duration: 0.6, ease }}><div><p className="eyebrow"><Zap size={15} fill="currentColor" /> PLAY YOUR WAY</p><h2>Choose your<br /><span><StickerHeading stickers={[facilityArt.basketball, facilityArt.volleyball, facilityArt.pickleball, facilityArt.football]}>home court.</StickerHeading></span></h2></div><div className="section-intro__aside"><p>Every booking follows campus operating hours. Weekday courts open from <strong>7:00 PM to 11:00 PM</strong>; weekend times depend on the facility.</p><figure className="intro-photo"><Image src="/photos/pickleball-night.jpg" alt="Pickleball court lit up at night" fill sizes="240px" /></figure></div></motion.div>
           <FacilityFan>
             {cards.map((card, index) => (
               <article key={card.group} className={`facility-card facility-card--${index + 1}`}>

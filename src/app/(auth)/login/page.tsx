@@ -10,7 +10,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
     <div className="app-shell app-shell--cream">
       <BrandHeader />
       <main className="auth-page">
-        <div className="page-heading">
+        <div className="page-heading" data-reveal>
           <div>
             <h1>
               Welcome

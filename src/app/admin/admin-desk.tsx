@@ -151,7 +151,7 @@ export default function AdminDesk({
         </aside>
 
         <section className="admin-content">
-          <header className="admin-content__header">
+          <header className="admin-content__header" data-reveal>
             <div><p className="eyebrow">{todayLabel}</p><h2 id="overview">Reservation desk</h2></div>
             <div className="admin-search"><Search size={17} /><input aria-label="Search reservations" placeholder="Search reservation ID or name" value={query} onChange={(e) => setQuery(e.target.value)} /></div>
           </header>

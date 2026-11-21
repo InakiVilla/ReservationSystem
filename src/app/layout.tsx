@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Fredoka, Plus_Jakarta_Sans, Space_Mono } from "next/font/google";
 import ErrorBoundary from "@/components/ErrorBoundary";
+import PageTransition from "@/components/motion/PageTransition";
 import SmoothScroll from "@/components/motion/SmoothScroll";
 import { Toaster } from "@/components/ui/sonner";
 import { SessionProvider } from "@/components/session-provider";
@@ -40,7 +41,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       <body>
         <SessionProvider user={user}>
           <ErrorBoundary>
-            <SmoothScroll>{children}</SmoothScroll>
+            <SmoothScroll>
+              <PageTransition>{children}</PageTransition>
+            </SmoothScroll>
           </ErrorBoundary>
           <Toaster />
         </SessionProvider>

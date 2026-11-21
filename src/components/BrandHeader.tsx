@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Menu, ShieldCheck, X } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/motion/TransitionLink";
 import { usePathname } from "next/navigation";
 import logoImg from "@/assets/processed/court-club-logo.png";
 import { useSessionUser } from "@/components/session-provider";
