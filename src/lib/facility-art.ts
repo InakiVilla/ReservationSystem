@@ -25,3 +25,12 @@ export const groupPhoto: Partial<Record<FacilityGroup, string>> = {
   volleyball: "/photos/volleyball-indoor.jpg",
   pickleball: "/photos/pickleball-shadows.jpg",
 };
+
+/** All five photos, for the facilities photo trail. */
+export const trailPhotos = [
+  "/photos/basketball-blue-court.jpg",
+  "/photos/pickleball-shadows.jpg",
+  "/photos/volleyball-indoor.jpg",
+  "/photos/campus-court-aerial.jpg",
+  "/photos/pickleball-night.jpg",
+];

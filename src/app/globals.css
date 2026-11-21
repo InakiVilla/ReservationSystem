@@ -172,3 +172,9 @@ button.schedule-slot { border: 0; border-right: 2px solid #17171a; border-bottom
 .facility-card:hover .facility-card__photo, .facility-card:focus-within .facility-card__photo { opacity: 1; }
 @media (hover: none) { .facility-card__photo { opacity: .35; } }
 @media (max-width: 680px) { .sticker-heading__img { right: -.7em; } }
+
+/* Gravity photo trail */
+.gravity-trail { position: relative; }
+.gravity-trail__layer { position: absolute; inset: 0; z-index: 0; overflow: visible; pointer-events: none; }
+.gravity-trail__img { display: none; position: absolute; left: 0; top: 0; width: 220px; height: 150px; object-fit: cover; border: 2px solid #17171a; border-radius: 6px; box-shadow: 4px 4px 0 #17171a; pointer-events: none; will-change: transform; }
+.gravity-trail > :not(.gravity-trail__layer) { position: relative; z-index: 1; }

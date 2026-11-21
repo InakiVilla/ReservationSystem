@@ -9,7 +9,8 @@ import HeroStickers from "@/components/motion/HeroStickers";
 import Image from "next/image";
 import FacilityFan from "@/components/motion/FacilityFan";
 import StickerHeading from "@/components/motion/StickerHeading";
-import { facilityArt, groupDetail, groupPhoto } from "@/lib/facility-art";
+import GravityTrail from "@/components/motion/GravityTrail";
+import { facilityArt, groupDetail, groupPhoto, trailPhotos } from "@/lib/facility-art";
 import { openLabel, type CardSummary } from "@/lib/facility-summary";
 
 const ease: [number, number, number, number] = [0.23, 1, 0.32, 1];
@@ -39,7 +40,7 @@ export default function HomeView({ cards }: { cards: CardSummary[] }) {
           <p className="hero-serial">USP · EST. 2026<br />CAMPUS PLAYBOOK</p>
         </section>
 
-        <section id="facilities" className="facilities-section">
+        <section id="facilities" className="facilities-section"><GravityTrail images={trailPhotos}>
           <motion.div className="section-intro section-intro--split" initial={{ opacity: 0, y: 28 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-80px" }} transition={{ duration: 0.6, ease }}><div><p className="eyebrow"><Zap size={15} fill="currentColor" /> PLAY YOUR WAY</p><h2>Choose your<br /><span><StickerHeading stickers={[facilityArt.basketball, facilityArt.volleyball, facilityArt.pickleball, facilityArt.football]}>home court.</StickerHeading></span></h2></div><p>Every booking follows campus operating hours. Weekday courts open from <strong>7:00 PM to 11:00 PM</strong>; weekend times depend on the facility.</p></motion.div>
           <FacilityFan>
             {cards.map((card, index) => (
@@ -49,6 +50,7 @@ export default function HomeView({ cards }: { cards: CardSummary[] }) {
               </article>
             ))}
           </FacilityFan>
+          </GravityTrail>
         </section>
 
         <section className="rules-strip"><motion.div className="rules-strip__tag" initial={{ opacity: 0, y: 22 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5, ease }}>GOOD TO KNOW</motion.div><motion.div initial={{ opacity: 0, y: 22 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5, delay: 0.08, ease }}><CalendarDays size={22} /><p><strong>Book in blocks.</strong> Weekday reservations use two-hour periods.</p></motion.div><motion.div initial={{ opacity: 0, y: 22 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5, delay: 0.16, ease }}><Users size={22} /><p><strong>Campus-first.</strong> Student and staff access is verified at check-in.</p></motion.div><motion.div initial={{ opacity: 0, y: 22 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5, delay: 0.24, ease }}><CheckCircle2 size={22} /><p><strong>Stay updated.</strong> Approved requests may need payment verification.</p></motion.div></section>
