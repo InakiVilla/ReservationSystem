@@ -19,12 +19,21 @@ export const groupDetail: Record<FacilityGroup, { type: string; detail: string }
   football: { type: "Outdoor field", detail: "Field schedule is being finalized with campus athletics." },
 };
 
-/** Card hover photos from /public/photos (see /credits). Football has none. */
-export const groupPhoto: Partial<Record<FacilityGroup, string>> = {
+/** Card hover photos from /public/photos (see /credits). */
+export const groupPhoto: Record<FacilityGroup, string> = {
   basketball: "/photos/basketball-blue-court.jpg",
   volleyball: "/photos/volleyball-indoor.jpg",
   pickleball: "/photos/pickleball-shadows.jpg",
+  football: "/photos/soccer-field.jpg",
 };
+
+/** Real ball photos for the page-wide ball layer. `label` is spoken ("Toss the soccer ball"). */
+export const ballPhotos = [
+  { group: "basketball", label: "basketball", src: "/balls/basketball.webp" },
+  { group: "volleyball", label: "volleyball", src: "/balls/volleyball.webp" },
+  { group: "pickleball", label: "pickleball", src: "/balls/pickleball.webp" },
+  { group: "football", label: "soccer ball", src: "/balls/soccer.webp" },
+] as const satisfies readonly { group: FacilityGroup; label: string; src: string }[];
 
 /** All five photos, for the facilities photo trail. */
 export const trailPhotos = [
