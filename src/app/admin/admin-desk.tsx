@@ -5,6 +5,7 @@ import { CalendarDays, Check, ClipboardCheck, Clock3, Search, X } from "lucide-r
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import BrandHeader from "@/components/BrandHeader";
+import { fireConfetti } from "@/components/motion/confetti";
 import type { CalendarGrid } from "@/lib/calendar-grid";
 import type { AuditEntry } from "@/lib/data/audit";
 import type { AvailabilityRow, FacilityRow } from "@/lib/facility-summary";
@@ -99,10 +100,11 @@ export default function AdminDesk({
     });
   }, [queue, filter, query]);
 
-  const run = (task: () => Promise<{ ok: boolean; error?: string }>, success: string) =>
+  const run = (task: () => Promise<{ ok: boolean; error?: string }>, success: string, onOk?: () => void) =>
     startTransition(async () => {
       const res = await task();
       if (res.ok) {
+        onOk?.();
         setNotice(success);
         toast(success);
         router.refresh();
@@ -111,7 +113,8 @@ export default function AdminDesk({
       }
     });
 
-  const approve = (r: QueueItem) => run(() => decideReservation(r.id, "approved"), `Approved ${r.code}.`);
+  const approve = (r: QueueItem, origin: HTMLElement) =>
+    run(() => decideReservation(r.id, "approved"), `Approved ${r.code}.`, () => fireConfetti(origin));
   const reject = (r: QueueItem) => {
     const note = window.prompt(`Reject ${r.code}? Add a note for the requester (optional).`);
     if (note === null) return;
@@ -189,7 +192,7 @@ export default function AdminDesk({
                   <div className="row-actions">
                     {r.status === "pending" && (
                       <>
-                        <button className="approve-action" disabled={pending} onClick={() => approve(r)} aria-label={`Approve ${r.code}`}><Check size={17} /></button>
+                        <button className="approve-action" disabled={pending} onClick={(e) => approve(r, e.currentTarget)} aria-label={`Approve ${r.code}`}><Check size={17} /></button>
                         <button className="reject-action" disabled={pending} onClick={() => reject(r)} aria-label={`Reject ${r.code}`}><X size={17} /></button>
                       </>
                     )}

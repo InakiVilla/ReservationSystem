@@ -6,6 +6,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import BrandHeader from "@/components/BrandHeader";
+import { fireConfetti } from "@/components/motion/confetti";
+import Sparks from "@/components/motion/Sparks";
 import { facilityArt } from "@/lib/facility-art";
 import type { AvailabilityRow, FacilityGroup, FacilityRow } from "@/lib/facility-summary";
 import { formatPhp, timeRangeLabel } from "@/lib/format";
@@ -185,13 +187,14 @@ export default function BookingFlow({
     });
   };
 
-  const submit = () => {
+  const submit = (origin: HTMLElement) => {
     const items = Object.entries(selections).flatMap(([facilityId, picks]) =>
       picks.map((start) => ({ facilityId, start, end: endOf(facilityId, start) })),
     );
     startTransition(async () => {
       const res = await submitReservation({ bookingDate: dateIso, items, paymentRef: paymentRef || undefined });
       if (res.ok) {
+        fireConfetti(origin);
         setReceipt({ code: res.code, total: res.total, dateLabel, lines, quote, hours: totalBlocks * 2 });
         setSelections({});
         setPaymentRef("");
@@ -299,7 +302,7 @@ export default function BookingFlow({
                   <div><p className="step-number">02</p><h3>Choose a date</h3></div>
                   <span className="date-month">{chosenDate.month} {chosenDate.year}</span>
                 </div>
-                <div className="date-row p-2">
+                <Sparks><div className="date-row p-2">
                   {dates.map((date) => (
                     <button
                       key={date.iso}
@@ -309,7 +312,7 @@ export default function BookingFlow({
                       <span>{date.day}</span><strong>{date.date}</strong><small>{dateNote(date)}</small>
                     </button>
                   ))}
-                </div>
+                </div></Sparks>
 
                 <div className="board-divider" />
 
@@ -317,7 +320,7 @@ export default function BookingFlow({
                   <div><p className="step-number">03</p><h3>Choose a time</h3></div>
                   <span className="booking-tip"><Clock3 size={15} /> Two-hour blocks</span>
                 </div>
-                <div className="slot-stack">
+                <Sparks><div className="slot-stack">
                   {slots.length === 0 && <p className="filter-empty">No open blocks left on this date.</p>}
                   {slots.map((slot) => {
                     const start = slot.block_start!;
@@ -343,7 +346,7 @@ export default function BookingFlow({
                       </button>
                     );
                   })}
-                </div>
+                </div></Sparks>
 
                 {readyToReview && (
                   <div className="mt-8 mb-6">
@@ -365,7 +368,7 @@ export default function BookingFlow({
                       {court?.name} · {chosenDate.day} {chosenDate.date} · {totalBlocks} Slot(s)
                     </strong>
                   </div>
-                  <button className="ink-button shrink-0" disabled={!readyToReview || pending} onClick={submit}>
+                  <button className="ink-button shrink-0" disabled={!readyToReview || pending} onClick={(e) => submit(e.currentTarget)}>
                     {pending ? "Sending" : "Send request"} <ArrowRight size={17} strokeWidth={3} />
                   </button>
                 </div>

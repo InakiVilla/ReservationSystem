@@ -14,6 +14,7 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Vendored from React Bits (shadcn registry). Kept as published.
     "src/components/StickerPeel.tsx",
+    "src/components/ClickSpark.tsx",
   ]),
 ]);
 
