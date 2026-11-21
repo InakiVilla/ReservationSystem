@@ -42,3 +42,22 @@ test('the time list sits right under the dates', async ({ page }) => {
   // whatever the number of slots. Fixed, it is the divider plus margins (~100px).
   expect(heading!.y - (dates!.y + dates!.height)).toBeLessThan(160)
 })
+
+test('the booking page has one headline, photo thumbnails and plain counts', async ({ page }) => {
+  await login(page, USERS.student)
+  await page.goto(bookingUrl('basketball', nextWeekday()))
+  await expect(page.locator('h1')).toHaveCount(1)
+  await expect(page.locator('h1')).toHaveText(/^Make your\s*next move$/)
+  await expect(page.locator('.booking-aside h2')).toHaveCount(0)
+
+  const srcs = await page.locator('img').evaluateAll((els) => els.map((e) => decodeURIComponent((e as HTMLImageElement).src)))
+  expect(srcs.filter((s) => s.includes('sticker'))).toEqual([])
+
+  const slots = page.locator('button.slot-choice:not([disabled])')
+  await slots.nth(0).click()
+  await expect(page.locator('.request-bar')).toContainText('1 block')
+  if ((await slots.count()) > 1) {
+    await slots.nth(1).click()
+    await expect(page.locator('.request-bar')).toContainText('2 blocks')
+  }
+})

@@ -1,14 +1,15 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { ArrowLeft, ArrowRight, Check, CheckCircle2, Clock3, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, Clock3 } from "lucide-react";
 import Link from "@/components/motion/TransitionLink";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import BrandHeader from "@/components/BrandHeader";
 import { fireConfetti } from "@/components/motion/confetti";
 import Sparks from "@/components/motion/Sparks";
-import { facilityArt } from "@/lib/facility-art";
+import Image from "next/image";
+import { groupPhoto } from "@/lib/facility-art";
 import type { AvailabilityRow, FacilityGroup, FacilityRow } from "@/lib/facility-summary";
 import { formatPhp, timeRangeLabel } from "@/lib/format";
 import { openPicks } from "@/lib/booking-picks";
@@ -214,15 +215,12 @@ export default function BookingFlow({
       <main>
         <section className="booking-page-intro" data-reveal>
           <Link href="/" className="back-link"><ArrowLeft size={16} /> Back to courts</Link>
-          <p className="eyebrow"><Sparkles size={15} /> Reservation request</p>
-          <h1>Make your<br /><span>next move.</span></h1>
+          <h1 id="booking-heading">Make your<br /><span>next move</span></h1>
           <p>Select a court, date, and open time block. Staff review every request before it is confirmed.</p>
         </section>
 
         <section className="booking-section booking-section--page" aria-labelledby="booking-heading">
           <aside className="booking-aside">
-            <p className="eyebrow eyebrow--light">Make a request</p>
-            <h2 id="booking-heading">Your game<br />starts <em>here.</em></h2>
             <ol className="booking-steps">
               <li className="booking-steps__item booking-steps__item--active"><span>01</span> Pick a facility</li>
               <li className="booking-steps__item booking-steps__item--active"><span>02</span> Choose a date</li>
@@ -237,7 +235,7 @@ export default function BookingFlow({
               <div className="request-success">
                 <div className="success-mark"><Check size={38} strokeWidth={3.5} /></div>
                 <p className="eyebrow">{receipt.code}</p>
-                <h3>{role === "admin" ? "Confirmed. Your court is booked." : "Nice move. Waiting for staff review."}</h3>
+                <h3>{role === "admin" ? "Confirmed. Your court is booked" : "Request sent. Staff will review it"}</h3>
                 <OrderSummary title="Order Summary" dateLabel={receipt.dateLabel} lines={receipt.lines} quote={receipt.quote} hours={receipt.hours} role={role} />
                 <div className="success-actions">
                   <Link className="ink-button" href="/passes">View my pass <ArrowRight size={17} /></Link>
@@ -263,7 +261,7 @@ export default function BookingFlow({
                         onClick={() => changeGroup(g)}
                         className={group === g ? "facility-choice facility-choice--selected" : "facility-choice"}
                       >
-                        <img src={facilityArt[g].src} alt="" />
+                        <Image src={groupPhoto[g]} alt="" width={48} height={48} sizes="48px" className="facility-choice__thumb" />
                         <span>{g === "pickleball" ? "Pickleball" : first.name.replace(" Court", "").replace(" Field", "")}</span>
                         {!available && <small>Schedule pending</small>}
                         {group === g && <CheckCircle2 size={18} fill="#F5A93B" />}
@@ -368,7 +366,7 @@ export default function BookingFlow({
                   <div>
                     <span>Ready for review</span>
                     <strong className="block truncate max-w-[250px] sm:max-w-[400px]">
-                      {court?.name} · {chosenDate.day} {chosenDate.date} · {totalBlocks} Slot(s)
+                      {court?.name} · {chosenDate.day} {chosenDate.date} · {totalBlocks} {totalBlocks === 1 ? "block" : "blocks"}
                     </strong>
                   </div>
                   <button className="ink-button shrink-0" disabled={!readyToReview || pending} onClick={(e) => submit(e.currentTarget)}>
