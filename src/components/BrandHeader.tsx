@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import logoImg from "@/assets/processed/court-club-logo.png";
 import { useSessionUser } from "@/components/session-provider";
+import TextRoll from "@/components/motion/TextRoll";
 import { signOut } from "@/app/(auth)/actions";
 
 const navItems = [
@@ -51,7 +52,7 @@ export default function BrandHeader() {
               href={item.href}
               className={pathname === item.href ? "nav-link nav-link--active" : "nav-link"}
             >
-              {item.label}
+              <TextRoll>{item.label}</TextRoll>
             </Link>
           ))}
         </nav>
@@ -78,7 +79,7 @@ export default function BrandHeader() {
             </Link>
           )}
           <Link className="header-cta" href="/booking">
-            Reserve now <ArrowUpRight size={15} strokeWidth={3} />
+            <TextRoll>Reserve now</TextRoll> <ArrowUpRight size={15} strokeWidth={3} />
           </Link>
           <button
             ref={menuButton}

@@ -4,6 +4,7 @@ import { ArrowRight, CalendarDays, CheckCircle2, ChevronRight, MapPin, Users, Za
 import Link from "next/link";
 import { motion } from "motion/react";
 import BrandHeader from "@/components/BrandHeader";
+import HeroHeadline from "@/components/motion/HeroHeadline";
 import { facilityArt, groupDetail } from "@/lib/facility-art";
 import { openLabel, type CardSummary } from "@/lib/facility-summary";
 
@@ -23,7 +24,7 @@ export default function HomeView({ cards }: { cards: CardSummary[] }) {
           <img className="hero-sticker hero-sticker--paddle" src={facilityArt.pickleball.src} alt="Pickleball court sticker" />
           <img className="hero-sticker hero-sticker--football" src={facilityArt.football.src} alt="Football field sticker" />
           <div className="hero-poster__content">
-            <h1 id="hero-heading">BOOK<br /><em>YOUR</em> COURT.</h1>
+            <HeroHeadline id="hero-heading" />
             <p className="hero-copy">Pick a space, lock a time, and get back to the game. Facility requests are reviewed by campus staff.</p>
             <div className="hero-actions"><a className="ink-button ink-button--hero" href="#facilities">Find a court <ArrowRight size={18} strokeWidth={3} /></a><Link href="/passes" className="hero-text-link">See my bookings <ChevronRight size={17} strokeWidth={3} /></Link></div>
           </div>

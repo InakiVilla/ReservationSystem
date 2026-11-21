@@ -147,3 +147,12 @@ button.schedule-slot { border: 0; border-right: 2px solid #17171a; border-bottom
 .credits-item p { margin: 4px 0 0; color: #615d56; font-size: 13px; }
 .credits-item a { color: #33469e; font-weight: 800; }
 .site-footer a { color: inherit; font-weight: 800; }
+
+/* Text roll */
+.text-roll { display: inline-grid; overflow: hidden; vertical-align: bottom; white-space: nowrap; }
+.text-roll__face { grid-area: 1 / 1; }
+.text-roll__face--clone { display: none; }
+.text-roll--ready .text-roll__face--clone { display: block; }
+.nav-link--active { position: relative; text-decoration: none; }
+.nav-link--active::after { content: ""; position: absolute; left: 0; right: 0; bottom: -7px; height: 3px; background: #f5a93b; }
+.hero-mask { overflow: clip; overflow-clip-margin: 14px; }
