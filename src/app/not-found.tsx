@@ -1,5 +1,6 @@
 import Link from "next/link";
 import BrandHeader from "@/components/BrandHeader";
+import BallPile from "@/components/motion/BallPile";
 
 export default function NotFound() {
   return (
@@ -19,6 +20,9 @@ export default function NotFound() {
         <Link href="/" className="ink-button">
           Back to courts
         </Link>
+        <div className="not-found-pile">
+          <BallPile />
+        </div>
       </main>
     </div>
   );

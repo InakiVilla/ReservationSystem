@@ -178,3 +178,14 @@ button.schedule-slot { border: 0; border-right: 2px solid #17171a; border-bottom
 .gravity-trail__layer { position: absolute; inset: 0; z-index: 0; overflow: visible; pointer-events: none; }
 .gravity-trail__img { display: none; position: absolute; left: 0; top: 0; width: 220px; height: 150px; object-fit: cover; border: 2px solid #17171a; border-radius: 6px; box-shadow: 4px 4px 0 #17171a; pointer-events: none; will-change: transform; }
 .gravity-trail > :not(.gravity-trail__layer) { position: relative; z-index: 1; }
+
+/* Ball pile */
+.ball-pile { position: relative; display: flex; align-items: flex-end; justify-content: center; gap: 14px; width: 100%; overflow: hidden; border-bottom: 3px solid #17171a; }
+.ball-pile__ball { flex: none; width: 88px; height: 88px; padding: 0; background: none; border: 0; border-radius: 50%; cursor: grab; touch-action: manipulation; }
+.ball-pile__ball img { display: block; width: 100%; height: 100%; object-fit: cover; background: #fffbf2; border: 3px solid #17171a; border-radius: 50%; user-select: none; pointer-events: none; }
+.ball-pile__ball:focus-visible { outline: 3px solid #5b7fe8; outline-offset: 3px; }
+.ball-pile.is-physics .ball-pile__ball { position: absolute; left: 0; top: 0; will-change: transform; }
+.site-footer--pile { flex-direction: column; align-items: stretch; padding-top: 0; }
+.site-footer--pile .ball-pile { border-bottom-color: #f5a93b; margin-bottom: 18px; }
+.site-footer__row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 20px; }
+.not-found-pile { margin-top: 56px; }

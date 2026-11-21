@@ -9,6 +9,7 @@ import HeroStickers from "@/components/motion/HeroStickers";
 import Image from "next/image";
 import FacilityFan from "@/components/motion/FacilityFan";
 import StickerHeading from "@/components/motion/StickerHeading";
+import BallPile from "@/components/motion/BallPile";
 import GravityTrail from "@/components/motion/GravityTrail";
 import { facilityArt, groupDetail, groupPhoto, trailPhotos } from "@/lib/facility-art";
 import { openLabel, type CardSummary } from "@/lib/facility-summary";
@@ -55,7 +56,7 @@ export default function HomeView({ cards }: { cards: CardSummary[] }) {
 
         <section className="rules-strip"><motion.div className="rules-strip__tag" initial={{ opacity: 0, y: 22 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5, ease }}>GOOD TO KNOW</motion.div><motion.div initial={{ opacity: 0, y: 22 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5, delay: 0.08, ease }}><CalendarDays size={22} /><p><strong>Book in blocks.</strong> Weekday reservations use two-hour periods.</p></motion.div><motion.div initial={{ opacity: 0, y: 22 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5, delay: 0.16, ease }}><Users size={22} /><p><strong>Campus-first.</strong> Student and staff access is verified at check-in.</p></motion.div><motion.div initial={{ opacity: 0, y: 22 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5, delay: 0.24, ease }}><CheckCircle2 size={22} /><p><strong>Stay updated.</strong> Approved requests may need payment verification.</p></motion.div></section>
       </main>
-      <footer className="site-footer"><p><strong>USP RESERVATIONS</strong> · CAMPUS PLAYBOOK</p><p>© {new Date().getFullYear()} USP Reservations · <Link href="/credits">Photo credits</Link></p></footer>
+      <footer className="site-footer site-footer--pile"><BallPile /><div className="site-footer__row"><p><strong>USP RESERVATIONS</strong> · CAMPUS PLAYBOOK</p><p>© {new Date().getFullYear()} USP Reservations · <Link href="/credits">Photo credits</Link></p></div></footer>
     </div>
   );
 }
