@@ -42,7 +42,7 @@ export default function BrandHeader() {
           <img className="brand-mark" src={logoImg.src} alt="USP Reservations court mark" />
           <span>
             <strong>USP</strong>
-            <small>RESERVATIONS</small>
+            <small>Reservations</small>
           </span>
         </Link>
         <nav className="main-nav" aria-label="Primary navigation">

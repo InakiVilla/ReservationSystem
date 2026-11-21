@@ -13,11 +13,11 @@ import { cancelReservation } from "./actions";
 const PAGE_SIZE = 10;
 
 const STATUS_LABEL: Record<ReservationStatus, string> = {
-  pending: "PENDING REVIEW",
-  approved: "CONFIRMED",
-  rejected: "DECLINED",
-  cancelled: "CANCELLED",
-  completed: "CHECKED IN",
+  pending: "Pending review",
+  approved: "Confirmed",
+  rejected: "Declined",
+  cancelled: "Cancelled",
+  completed: "Checked in",
 };
 
 const HISTORY_CLASS: Record<ReservationStatus, string> = {
@@ -63,7 +63,7 @@ export default function PassView({
   const savePass = async () => {
     if (!passRef.current || !active) return;
     try {
-      const url = await toPng(passRef.current, { pixelRatio: 2, backgroundColor: "#fffbf2" });
+      const url = await toPng(passRef.current, { pixelRatio: 2, backgroundColor: "#f5f7fa" });
       const a = document.createElement("a");
       a.href = url;
       a.download = `${active.code}.png`;
@@ -92,7 +92,7 @@ export default function PassView({
       <main className="passes-page">
         <div className="page-heading" data-reveal>
           <div>
-            <p className="eyebrow"><CheckCircle2 size={15} fill="currentColor" /> MY BOOKINGS</p>
+            <p className="eyebrow"><CheckCircle2 size={15} fill="currentColor" /> My bookings</p>
             <h1>Ready when<br /><span>the whistle blows.</span></h1>
           </div>
           <p>Keep your confirmed passes close. Show your code at the facility desk when you arrive.</p>
@@ -101,8 +101,8 @@ export default function PassView({
         {!active ? (
           <section className="mb-10">
             <div className="auth-card">
-              <h2 className="font-jakarta font-bold text-xl">No bookings yet</h2>
-              <p className="text-sm text-gray-600">Pick a court and send your first request.</p>
+              <h2 className="font-bold text-xl">No bookings yet</h2>
+              <p className="text-base text-gray-600">Pick a court and send your first request.</p>
               <Link href="/booking" className="ink-button">Reserve a court</Link>
             </div>
           </section>
@@ -110,7 +110,7 @@ export default function PassView({
           <>
             <section className="mb-10">
               <div className="border-t-0.1 border-gray-200 pt-3 mb-4">
-                <p className="font-jakarta font-bold text-sm text-gray-600 uppercase tracking-widest">Upcoming Reservations</p>
+                <p className="font-bold text-base text-gray-600">Upcoming reservations</p>
               </div>
               <div className="flex gap-4 overflow-x-auto pb-2 hide-scrollbar snap-x pt-1">
                 {upcoming.map((booking) => {
@@ -129,9 +129,9 @@ export default function PassView({
                         <Ticket size={20} className={active.id === booking.id ? "text-black" : "text-gray-500"} />
                       </div>
                       <div>
-                        <p className="font-mono-space text-xs uppercase font-bold text-gray-500 mb-1">{p.weekday}, {p.month} {p.day}</p>
-                        <strong className="font-jakarta text-base leading-tight block mb-1">{facilitySummary(booking)}</strong>
-                        <p className="font-jakarta text-xs text-gray-600 line-clamp-1">{booking.items.map((i) => i.label).join(", ")}</p>
+                        <p className="font-mono-space text-sm font-bold text-gray-500 mb-1">{p.weekday}, {p.month} {p.day}</p>
+                        <strong className="text-base leading-tight block mb-1">{facilitySummary(booking)}</strong>
+                        <p className="text-base text-gray-600 line-clamp-1">{booking.items.map((i) => i.label).join(", ")}</p>
                       </div>
                     </button>
                   );
@@ -159,19 +159,19 @@ export default function PassView({
                   <div className="grid grid-cols-[160px_1fr] gap-x-4">
                     <div>
                       <CalendarDays size={17} />
-                      <span><small>DATE</small><strong>{parts(active.bookingDate).weekday}, {parts(active.bookingDate).month} {parts(active.bookingDate).day}</strong></span>
+                      <span><small>Date</small><strong>{parts(active.bookingDate).weekday}, {parts(active.bookingDate).month} {parts(active.bookingDate).day}</strong></span>
                     </div>
                     <div>
                       <MapPin size={17} />
-                      <span><small>LOCATION</small><strong>{active.items[0]?.location.toUpperCase()}</strong></span>
+                      <span><small>Location</small><strong>{active.items[0]?.location}</strong></span>
                     </div>
                   </div>
 
                   <div className="flex flex-col gap-4 pt-4 border-t border-dashed border-white/30">
                     {active.items.map((item, idx) => (
                       <div key={idx} className="grid grid-cols-[85px_1fr] gap-x-5 items-center">
-                        <span className="font-mono-space text-xs tracking-wider font-bold bg-white/20 text-white px-2 py-1.5 rounded text-center block">
-                          {item.facilityName.replace(/^Pickleball /, "").replace(" Court", "").toUpperCase()}
+                        <span className="font-mono-space text-sm font-bold bg-white/20 text-white px-2 py-1.5 rounded text-center block">
+                          {item.facilityName.replace(/^Pickleball /, "").replace(" Court", "")}
                         </span>
                         <strong className="leading-snug block text-sm">{item.label}</strong>
                       </div>
@@ -180,7 +180,7 @@ export default function PassView({
                 </div>
 
                 <div className="pass-card__footer !grid !grid-cols-3 !items-end text-center !mt-auto">
-                  <span className="text-left pb-1">RESERVATION ID</span>
+                  <span className="text-left pb-1">Reservation ID</span>
                   <strong className="pb-1">{active.code}</strong>
                   <div className="font-black text-2xl leading-[0.85] tracking-tighter text-gray-900 text-right -rotate-3">
                     USP<br />PLAY
@@ -190,7 +190,7 @@ export default function PassView({
 
               <aside className="qr-card">
                 <div className="qr-card__heading">
-                  <div><p className="eyebrow">YOUR ENTRY CODE</p><h2>Scan at check-in.</h2></div>
+                  <div><p className="eyebrow">Your entry code</p><h2>Scan at check-in.</h2></div>
                   <QrCode size={27} />
                 </div>
                 {qrImages[active.id] ? (
@@ -213,7 +213,7 @@ export default function PassView({
 
         <section className="booking-history mt-16 mb-24">
           <div className="history-heading">
-            <div><p className="eyebrow">BOOKING HISTORY</p><h2>On your schedule.</h2></div>
+            <div><p className="eyebrow">Booking history</p><h2>On your schedule.</h2></div>
             <Link href="/booking" className="text-action text-blue-600 font-bold hover:underline">Reserve another court →</Link>
           </div>
 
@@ -247,7 +247,7 @@ export default function PassView({
               >
                 ← Previous
               </button>
-              <span className="font-mono-space text-xs text-gray-500 font-bold uppercase tracking-widest">Page {page} of {totalPages}</span>
+              <span className="font-mono-space text-sm text-gray-500 font-bold">Page {page} of {totalPages}</span>
               <button
                 onClick={() => setPage((n) => Math.min(totalPages, n + 1))}
                 disabled={page === totalPages}

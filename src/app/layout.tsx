@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Fredoka, Plus_Jakarta_Sans, Space_Mono } from "next/font/google";
+import { Fredoka, Figtree, Space_Mono } from "next/font/google";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import PageTransition from "@/components/motion/PageTransition";
 import SmoothScroll from "@/components/motion/SmoothScroll";
@@ -13,8 +13,8 @@ const fredoka = Fredoka({
   subsets: ["latin"],
 });
 
-const plusJakartaSans = Plus_Jakarta_Sans({
-  variable: "--font-jakarta",
+const figtree = Figtree({
+  variable: "--font-ui",
   subsets: ["latin"],
 });
 
@@ -36,7 +36,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${fredoka.variable} ${plusJakartaSans.variable} ${spaceMono.variable} antialiased`}
+      className={`${fredoka.variable} ${figtree.variable} ${spaceMono.variable} antialiased`}
     >
       <body>
         <SessionProvider user={user}>

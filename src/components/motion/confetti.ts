@@ -1,6 +1,6 @@
 import { gsap, MOTION_OK } from "./gsap";
 
-const COLORS = ["#f5a93b", "#5b7fe8", "#17171a", "#fffbf2"];
+const COLORS = ["#f5a93b", "#3b5bdb", "#17171a", "#f5f7fa"];
 const PIECES = 60;
 
 /**

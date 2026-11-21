@@ -31,7 +31,7 @@ test('an admin approves a request and the student gets a QR pass', async ({ page
   await adminContext.close()
 
   await page.goto('/passes')
-  await expect(page.locator('.pass-card__top')).toContainText('CONFIRMED')
+  await expect(page.locator('.pass-card__top')).toContainText(/confirmed/i)
   await expect(page.locator('img.qr-svg')).toHaveAttribute('src', /^data:image\/svg\+xml/)
 })
 

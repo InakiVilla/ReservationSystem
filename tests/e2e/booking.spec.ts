@@ -20,8 +20,8 @@ test('a student books a block, then another student sees it held', async ({ page
   await expect(page.locator('.request-success')).toContainText('₱180.00')
 
   await page.goto('/passes')
-  await expect(page.locator('.pass-card__top')).toContainText('PENDING')
-  await expect(page.locator('.pass-card__top')).toContainText('REVIEW')
+  await expect(page.locator('.pass-card__top')).toContainText(/pending/i)
+  await expect(page.locator('.pass-card__top')).toContainText(/review/i)
 
   const other = await browser.newContext()
   const otherPage = await other.newPage()

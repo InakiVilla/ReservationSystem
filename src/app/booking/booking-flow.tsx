@@ -50,7 +50,7 @@ function OrderSummary({
 }) {
   return (
     <div className="w-full max-w-md mx-auto my-6 p-5 bg-white border-2 border-black rounded-xl shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] text-left">
-      <h3 className="font-jakarta font-bold text-lg mb-4">{title}</h3>
+      <h3 className="font-bold text-lg mb-4">{title}</h3>
       <div className="mb-4 pb-4 border-b-2 border-dashed border-gray-300">
         <p className="font-mono-space text-sm font-bold text-gray-900 mb-3">{dateLabel}</p>
         <div className="flex flex-col gap-3">
@@ -58,8 +58,8 @@ function OrderSummary({
             <div key={line.facility.id} className={idx > 0 ? "pt-3 border-t border-dashed border-gray-200" : ""}>
               <div className="flex justify-between items-start gap-2">
                 <div>
-                  <p className="font-jakarta font-bold text-sm text-gray-900">{line.label}</p>
-                  <p className="font-jakarta text-xs text-gray-600">
+                  <p className="font-bold text-base text-gray-900">{line.label}</p>
+                  <p className="text-base text-gray-600">
                     {line.times} ({line.hours} hrs)
                   </p>
                 </div>
@@ -79,7 +79,7 @@ function OrderSummary({
           <span>-{formatPhp(quote.discount)}</span>
         </div>
       )}
-      <div className="flex justify-between items-center mt-4 pt-4 border-t-2 border-dashed border-gray-300 font-jakarta font-bold text-xl">
+      <div className="flex justify-between items-center mt-4 pt-4 border-t-2 border-dashed border-gray-300 font-bold text-xl">
         <span>Total due</span>
         <span>{formatPhp(quote.total)}</span>
       </div>
@@ -214,14 +214,14 @@ export default function BookingFlow({
       <main>
         <section className="booking-page-intro" data-reveal>
           <Link href="/" className="back-link"><ArrowLeft size={16} /> Back to courts</Link>
-          <p className="eyebrow"><Sparkles size={15} /> RESERVATION REQUEST</p>
+          <p className="eyebrow"><Sparkles size={15} /> Reservation request</p>
           <h1>Make your<br /><span>next move.</span></h1>
           <p>Select a court, date, and open time block. Staff review every request before it is confirmed.</p>
         </section>
 
         <section className="booking-section booking-section--page" aria-labelledby="booking-heading">
           <aside className="booking-aside">
-            <p className="eyebrow eyebrow--light">MAKE A REQUEST</p>
+            <p className="eyebrow eyebrow--light">Make a request</p>
             <h2 id="booking-heading">Your game<br />starts <em>here.</em></h2>
             <ol className="booking-steps">
               <li className="booking-steps__item booking-steps__item--active"><span>01</span> Pick a facility</li>
@@ -274,7 +274,7 @@ export default function BookingFlow({
 
                 {isPickleball && (
                   <div className="mt-4 mb-2 animate-in fade-in slide-in-from-top-2 duration-300">
-                    <p className="font-jakarta text-sm font-bold text-gray-700 mb-2">Select specific court:</p>
+                    <p className="text-base font-bold text-gray-700 mb-2">Select specific court:</p>
                     <div className="flex gap-3">
                       {courts.map((c, i) => {
                         const countOnThisCourt = (selections[c.id] ?? []).length;
@@ -291,7 +291,7 @@ export default function BookingFlow({
                             }`}
                           >
                             Court {i + 1}
-                            {countOnThisCourt > 0 && <span className="ml-1 text-xs opacity-70">({countOnThisCourt})</span>}
+                            {countOnThisCourt > 0 && <span className="ml-1 text-sm opacity-70">({countOnThisCourt})</span>}
                           </button>
                         );
                       })}
@@ -358,7 +358,7 @@ export default function BookingFlow({
                       <label className="auth-field max-w-md mx-auto">
                         <span>Payment reference (optional)</span>
                         <input value={paymentRef} onChange={(e) => setPaymentRef(e.target.value)} maxLength={80} />
-                        <small className="text-xs text-gray-600">GCash or receipt number. Staff will verify it.</small>
+                        <small className="text-sm text-gray-600">GCash or receipt number. Staff will verify it.</small>
                       </label>
                     )}
                   </div>
@@ -366,7 +366,7 @@ export default function BookingFlow({
 
                 <div className={readyToReview ? "request-bar request-bar--ready" : "request-bar"}>
                   <div>
-                    <span>STEP 04 · READY FOR REVIEW</span>
+                    <span>Ready for review</span>
                     <strong className="block truncate max-w-[250px] sm:max-w-[400px]">
                       {court?.name} · {chosenDate.day} {chosenDate.date} · {totalBlocks} Slot(s)
                     </strong>
