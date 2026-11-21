@@ -32,3 +32,13 @@ test('a student books a block, then another student sees it held', async ({ page
   await expect(slot).toContainText('Held')
   await other.close()
 })
+
+test('the time list sits right under the dates', async ({ page }) => {
+  await login(page, USERS.student)
+  await page.goto(bookingUrl('basketball', nextWeekday()))
+  const dates = await page.locator('.date-row').boundingBox()
+  const heading = await page.getByRole('heading', { name: 'Choose a time' }).boundingBox()
+  // With the bug, the wrapper around .date-row stretched to ~1000px, so this gap was ~750px
+  // whatever the number of slots. Fixed, it is the divider plus margins (~100px).
+  expect(heading!.y - (dates!.y + dates!.height)).toBeLessThan(160)
+})
