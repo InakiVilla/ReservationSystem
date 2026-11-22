@@ -3,27 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { mergeConsecutive } from "@/lib/calendar-grid";
+import { friendlyError, SIGN_IN, signedIn } from "@/lib/action-errors";
 
 export type ActionResult = { ok: boolean; error?: string };
-
-function adminError(message: string): string {
-  if (message.startsWith("NOT_SIGNED_IN")) return "Please sign in again.";
-  if (message.startsWith("NOT_ALLOWED")) return "Only facility staff can do that.";
-  if (message.startsWith("BAD_STATE")) return "That request was already handled. Refresh to see it.";
-  if (message.startsWith("BLOCK_CONFLICT"))
-    return `These requests overlap: ${message.replace(/^BLOCK_CONFLICT:\s*/, "")}. Reject them first.`;
-  return "Something went wrong. Try again.";
-}
-
-const SIGN_IN: ActionResult = { ok: false, error: "Please sign in again." };
-
-/** An expired session would otherwise reach Postgres as anon and come back as a generic error. */
-async function signedIn(supabase: Awaited<ReturnType<typeof createClient>>) {
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  return Boolean(user);
-}
 
 function refresh() {
   revalidatePath("/admin");
@@ -44,16 +26,17 @@ export async function decideReservation(
     p_decision: decision,
     p_note: note?.trim() || undefined,
   });
-  if (error) return { ok: false, error: adminError(error.message) };
+  if (error) return { ok: false, error: friendlyError(error) };
   refresh();
   return { ok: true };
 }
 
-export async function verifyPayment(id: string): Promise<ActionResult> {
+/** paid = true marks it verified; false undoes a mistaken verify. */
+export async function setPaymentVerified(id: string, paid: boolean): Promise<ActionResult> {
   const supabase = await createClient();
   if (!(await signedIn(supabase))) return SIGN_IN;
-  const { error } = await supabase.rpc("verify_payment", { p_id: id });
-  if (error) return { ok: false, error: adminError(error.message) };
+  const { error } = await supabase.rpc(paid ? "verify_payment" : "unverify_payment", { p_id: id });
+  if (error) return { ok: false, error: friendlyError(error) };
   refresh();
   return { ok: true };
 }
@@ -67,7 +50,7 @@ export async function createBlock(input: {
   const supabase = await createClient();
   if (!(await signedIn(supabase))) return SIGN_IN;
   const { data: rows, error: availabilityError } = await supabase.rpc("get_availability", { p_date: input.date });
-  if (availabilityError) return { ok: false, error: adminError(availabilityError.message) };
+  if (availabilityError) return { ok: false, error: friendlyError(availabilityError) };
 
   const wanted = new Set(input.blockStarts.map((s) => new Date(s).getTime()));
   const blocks = rows
@@ -81,7 +64,7 @@ export async function createBlock(input: {
     p_ranges: mergeConsecutive(blocks),
     p_reason: input.reason.trim(),
   });
-  if (error) return { ok: false, error: adminError(error.message) };
+  if (error) return { ok: false, error: friendlyError(error) };
   refresh();
   return { ok: true };
 }

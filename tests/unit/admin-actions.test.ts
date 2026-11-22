@@ -7,8 +7,9 @@ vi.mock('@/lib/supabase/server', () => ({
 }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 
-import { createBlock, decideReservation, verifyPayment } from '@/app/admin/actions'
+import { createBlock, decideReservation, setPaymentVerified } from '@/app/admin/actions'
 import { checkIn } from '@/app/verify/[token]/actions'
+import { cancelReservation } from '@/app/passes/actions'
 
 const SIGN_IN = { ok: false, error: 'Please sign in again.' }
 
@@ -22,8 +23,8 @@ describe('expired session', () => {
   test('decideReservation asks the admin to sign in again', async () => {
     await expect(decideReservation('r1', 'approved')).resolves.toEqual(SIGN_IN)
   })
-  test('verifyPayment asks the admin to sign in again', async () => {
-    await expect(verifyPayment('r1')).resolves.toEqual(SIGN_IN)
+  test('setPaymentVerified asks the admin to sign in again', async () => {
+    await expect(setPaymentVerified('r1', true)).resolves.toEqual(SIGN_IN)
   })
   test('createBlock asks the admin to sign in again', async () => {
     await expect(createBlock({ facilityId: 'f1', date: '2026-11-23', blockStarts: [], reason: '' })).resolves.toEqual(SIGN_IN)
@@ -33,7 +34,7 @@ describe('expired session', () => {
   })
   test('none of them reach the database without a session', async () => {
     await decideReservation('r1', 'approved')
-    await verifyPayment('r1')
+    await setPaymentVerified('r1', true)
     await checkIn('abc')
     expect(rpc).not.toHaveBeenCalled()
   })
@@ -104,5 +105,57 @@ describe('createBlock', () => {
       ok: false,
       error: 'These requests overlap: USP-1128-001, USP-1128-002. Reject them first.',
     })
+  })
+})
+
+describe('database error copy', () => {
+  beforeEach(() => {
+    getUser.mockResolvedValue({ data: { user: { id: 'u1' } } })
+  })
+  const fail = (message: string) => rpc.mockResolvedValue({ error: { message } })
+
+  test('decideReservation: BAD_STATE', async () => {
+    fail('BAD_STATE: only pending requests can be decided')
+    await expect(decideReservation('r1', 'approved')).resolves.toEqual({
+      ok: false,
+      error: 'That request was already handled. Refresh to see it.',
+    })
+  })
+  test('setPaymentVerified: NOT_ALLOWED', async () => {
+    fail('NOT_ALLOWED: admin only')
+    await expect(setPaymentVerified('r1', true)).resolves.toEqual({ ok: false, error: 'Only facility staff can do that.' })
+  })
+
+  test('setPaymentVerified: false calls unverify_payment', async () => {
+    getUser.mockResolvedValue({ data: { user: { id: 'u1' } } })
+    rpc.mockResolvedValue({ error: null })
+    await expect(setPaymentVerified('r1', false)).resolves.toEqual({ ok: true })
+    expect(rpc).toHaveBeenCalledWith('unverify_payment', { p_id: 'r1' })
+  })
+  test('checkIn: BAD_STATE shows the detail as a sentence', async () => {
+    fail('BAD_STATE: this pass is not for today')
+    await expect(checkIn('t')).resolves.toEqual({ ok: false, error: 'This pass is not for today.' })
+  })
+  test('checkIn: NOT_ALLOWED', async () => {
+    fail('NOT_ALLOWED: admin only')
+    await expect(checkIn('t')).resolves.toEqual({ ok: false, error: 'Only facility staff can check people in.' })
+  })
+  test('cancelReservation: PAST', async () => {
+    fail('PAST: that time has already started')
+    await expect(cancelReservation('r1')).resolves.toEqual({
+      ok: false,
+      error: "That time has already started, so it can't be cancelled.",
+    })
+  })
+  test('cancelReservation: BAD_STATE', async () => {
+    fail('BAD_STATE: x')
+    await expect(cancelReservation('r1')).resolves.toEqual({
+      ok: false,
+      error: 'This request can no longer be cancelled.',
+    })
+  })
+  test('cancelReservation: NOT_ALLOWED stays generic', async () => {
+    fail('NOT_ALLOWED: not your reservation')
+    await expect(cancelReservation('r1')).resolves.toEqual({ ok: false, error: 'Something went wrong. Try again.' })
   })
 })

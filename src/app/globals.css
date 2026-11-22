@@ -243,3 +243,4 @@ button.schedule-slot { border: 0; border-right: 2px solid var(--ink); border-bot
 .confirm-dialog h2 { margin: 0 0 8px; font: 600 24px/1.1 var(--font-fredoka), sans-serif; }
 .confirm-dialog p { margin: 0; color: var(--text-2); font-size: 16px; line-height: 1.5; }
 .confirm-dialog__actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 20px; }
+.gcash-placeholder { display: grid; place-items: center; aspect-ratio: 1; width: min(100%, 220px); margin: 0 auto; background: var(--court); border: 2px solid var(--ink); border-radius: 14px; color: #fff; font-weight: 600; font-size: 14px; }

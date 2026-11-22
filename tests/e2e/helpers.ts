@@ -29,13 +29,16 @@ export function nextWeekday(): string {
 
 export const bookingUrl = (facility: string, date: string) => `/booking?facility=${facility}&date=${date}`
 
-/** Picks a block, sends the request, and returns the reservation code. */
-export async function bookBlock(page: Page, opts: { facility: string; date: string; time: string }) {
+/** Books the first open block (the shared dev DB may hold others), returns its code and time label. */
+export async function bookBlock(page: Page, opts: { facility: string; date: string }) {
   await page.goto(bookingUrl(opts.facility, opts.date))
-  await page.click(`button.slot-choice:has-text("${opts.time}")`)
+  const slot = page.locator('button.slot-choice:not([disabled])').first()
+  const time = (await slot.locator('strong').innerText()).trim()
+  await slot.click()
   await page.click('button:has-text("Send request")')
   await page.waitForSelector('.request-success')
-  return (await page.locator('.request-success .eyebrow').innerText()).trim()
+  const code = (await page.locator('.request-success .eyebrow').innerText()).trim()
+  return { code, time }
 }
 
 /** Cancels every upcoming request the user has, so the next run starts with free slots. */

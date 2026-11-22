@@ -17,10 +17,8 @@ test('a non-admin who opens /admin lands on the homepage', async ({ page }) => {
 })
 
 test('an admin approves a request and the student gets a QR pass', async ({ page, browser }) => {
-  const code = await (async () => {
-    await login(page, USERS.student)
-    return bookBlock(page, { facility: 'basketball', date: nextWeekday(), time: '9:00–11:00 PM' })
-  })()
+  await login(page, USERS.student)
+  const { code } = await bookBlock(page, { facility: 'basketball', date: nextWeekday() })
 
   const adminContext = await browser.newContext()
   const admin = await adminContext.newPage()

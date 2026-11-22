@@ -19,7 +19,7 @@ Execute the plans in the order below unless the dependencies say otherwise. Each
 | 010 | Header menus on Base UI Menu and Vaul | P2 | S | 002, 004 | DONE (8f318ff) |
 | 011 | Booking controls on Base UI, NumberFlow total | P2 | M | 008 | DONE (a3dddff) |
 | 012 | Cancel confirmation as Base UI AlertDialog | P3 | S | 004 | DONE (524fb3f) |
-| 009 | Whole-site verification (run last) | P2 | S | 001–008, 010–012 | BLOCKED: admin e2e fails on leftover cloud reservation USP-1123-057; everything else verified, record in docs/verification-2026-11.md |
+| 009 | Whole-site verification (run last) | P2 | S | 001–008, 010–012 | UNBLOCKED (2026-11-22): `bookBlock` in `tests/e2e/helpers.ts` now books the first open block instead of a fixed time (uncommitted); admin, booking and cancel specs pass 7/7. Re-run the full suite to close |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with a one-line reason) | REJECTED (with a one-line rationale) | PROPOSED (waiting for the owner to confirm the approach)
 
@@ -144,3 +144,36 @@ The owner set a standing rule: build UI from established libraries, never hand-r
   - the native `<select>` in `block-form.tsx:62` and `courts-calendar.tsx:33` becomes Base UI Select
   - the filter pill buttons in `admin-desk.tsx:170` become Base UI ToggleGroup
   - the reject and block actions get the AlertDialog pattern from 012
+
+## Redesign v2: Astryx Y2K + M3 color (2026-11-22, written against `96214ea`)
+
+The owner rejected the v1 calm/premium Figma sketches (file `jpP6wLpNobOtgYZKULVxeh`, page `Screens`) as AI-looking and chose, on 2026-11-22: adopt **Astryx** (Meta, MIT, beta 0.7.17) in code, start from its **`y2k`** theme, add **Material 3 Expressive** tonal palettes from court blue `#3b5bdb` and marigold `#f5a93b`, and draw **desktop** frames too. This supersedes the "premium, calm" feel and the "warm off-white, Figtree only" calls in `docs/superpowers/specs/2026-11-21-calm-redesign-design.md`; the flows, grilling answers and emails in that spec still hold. The owner's rule: no code until the frames are approved.
+
+| Plan | Title | Priority | Effort | Depends on | Status |
+|------|-------|----------|--------|------------|--------|
+| 018 | Figma v2 sketch set in Astryx Y2K + court blue, phone and desktop | P1 | L | — | IN PROGRESS: Figma MCP limit hit (Starter/View seat, 20 calls/month) after tokens + 6 components on page `11:150`. All 17 screens drawn instead as an HTML mockup, `docs/design/v2-mockups/index.html` (2026-11-22). Waiting for owner review; Figma resumes when the limit allows |
+| 019 | Spike: Astryx Y2K installs and renders next to Tailwind 4 (throwaway branch) | P2 | S | 018 approved by owner | PROPOSED |
+
+**Dependency notes:** 019 runs only after the owner approves 018's frames. A screen-by-screen migration plan (020) is written after 019 reports go, against 018's component names.
+
+**Considered and rejected (v2):**
+- **Keeping shadcn + Base UI and using Astryx only as a visual reference:** offered; the owner chose to adopt Astryx in code.
+- **Material Web components as the library:** reads as a Google app, less unique; M3 is used for its color, shape and motion method only.
+- **Astryx `butter` or `neutral` as the base theme:** offered; the owner chose `y2k` for color pop.
+
+## Backend code-quality follow-ups (2026-11-22, written against `96214ea`)
+
+From a strict maintainability review of the backend (server actions, data layer, SQL functions). Number 020 stays reserved for the v2 screen migration named above.
+
+| Plan | Title | Priority | Effort | Depends on | Status |
+|------|-------|----------|--------|------------|--------|
+| 021 | Turn database errors into user messages in one place | P2 | M | — | DONE (uncommitted) |
+| 022 | Typed reservation reads, no casts, fail loudly on DB errors | P2 | M | — | DONE (uncommitted) |
+
+**Dependency notes:** 021 and 022 touch different files and can run in either order, but run them one at a time on this checkout.
+
+**Considered and rejected (backend review):**
+- **Replace the `CODE:` message prefixes with real SQLSTATEs or `hint`s:** would mean re-creating every booking function (create_reservation alone is ~160 lines) in a new migration. Plan 021's contract test gets the same safety (every raised code must have a message) for a fraction of the risk.
+- **Spell out every role in the SQL price (`else 1` in `create_reservation`):** `user_role` is a closed enum of 4 values and all 4 match `src/lib/pricing.ts` today. Fixing it means re-creating `create_reservation` again. Revisit only when a role is added: the migration adding it must also update the price `case`.
+- **Revoke `create_block` from `authenticated`:** looked like a leftover, but `create_blocks` is not `security definer` and calls `create_block` as the signed-in user, and `supabase/tests/database/02_booking.test.sql:101` calls it directly. Revoking would break blocking. It does the same admin checks, so leaving it exposed is harmless.
+- **`role ?? "student"` in `src/lib/auth/dal.ts`:** a missing profile gets the least privilege. That is the right default, not a hidden bug.

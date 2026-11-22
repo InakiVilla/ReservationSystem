@@ -2,21 +2,21 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { friendlyError, SIGN_IN, signedIn } from "@/lib/action-errors";
 
 export async function checkIn(token: string): Promise<{ ok: boolean; error?: string }> {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { ok: false, error: "Please sign in again." };
+  if (!(await signedIn(supabase))) return SIGN_IN;
   const { error } = await supabase.rpc("check_in", { p_token: token });
   if (error) {
-    if (error.message.startsWith("BAD_STATE")) {
-      const text = error.message.replace(/^BAD_STATE:\s*/, "");
-      return { ok: false, error: text.charAt(0).toUpperCase() + text.slice(1) + "." };
-    }
-    if (error.message.startsWith("NOT_ALLOWED")) return { ok: false, error: "Only facility staff can check people in." };
-    return { ok: false, error: "Something went wrong. Try again." };
+    return {
+      ok: false,
+      error: friendlyError(error, {
+        // The SQL detail is written for staff ("this pass is not for today"), so show it as a sentence.
+        BAD_STATE: (detail) => detail.charAt(0).toUpperCase() + detail.slice(1) + ".",
+        NOT_ALLOWED: "Only facility staff can check people in.",
+      }),
+    };
   }
   revalidatePath(`/verify/${token}`);
   revalidatePath("/admin");

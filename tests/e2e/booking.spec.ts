@@ -14,7 +14,7 @@ test('a student books a block, then another student sees it held', async ({ page
   const date = nextWeekday()
   await login(page, USERS.student)
 
-  const code = await bookBlock(page, { facility: 'basketball', date, time: '7:00–9:00 PM' })
+  const { code, time } = await bookBlock(page, { facility: 'basketball', date })
   expect(code).toMatch(/USP-\d{4}-\d{3}/)
   await expect(page.locator('.request-success')).toContainText('Total due')
   await expect(page.locator('.request-success')).toContainText('₱180.00')
@@ -27,7 +27,7 @@ test('a student books a block, then another student sees it held', async ({ page
   const otherPage = await other.newPage()
   await login(otherPage, USERS.student2)
   await otherPage.goto(bookingUrl('basketball', date))
-  const slot = otherPage.locator('button.slot-choice:has-text("7:00–9:00 PM")')
+  const slot = otherPage.locator(`button.slot-choice:has-text("${time}")`)
   await expect(slot).toBeDisabled()
   await expect(slot).toContainText('Held')
   await other.close()

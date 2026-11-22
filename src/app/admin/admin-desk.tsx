@@ -14,10 +14,13 @@ import type { PaymentStatus, QueueItem, ReservationStatus } from "@/lib/reservat
 import type { BookingDate } from "@/lib/time";
 import BlockForm from "./block-form";
 import CourtsCalendar from "./courts-calendar";
-import { decideReservation, verifyPayment } from "./actions";
+import Pager from "@/components/Pager";
+import { ping, useLiveReservations } from "@/lib/live-reservations";
+import { decideReservation, setPaymentVerified } from "./actions";
 
 type FilterState = "All" | "Pending" | "Approved" | "Rejected";
 const FILTERS: FilterState[] = ["All", "Pending", "Approved", "Rejected"];
+const PAGE_SIZE = 10;
 
 const STATE_LABEL: Record<ReservationStatus, string> = {
   pending: "Pending",
@@ -40,6 +43,7 @@ const AUDIT_LABEL: Record<string, string> = {
   "reservation.reject": "Request rejected",
   "reservation.cancel": "Request cancelled",
   "payment.verify": "Payment verified",
+  "payment.unverify": "Payment marked unpaid",
   "block.create": "Court blocked",
   check_in: "Checked in",
 };
@@ -76,9 +80,18 @@ export default function AdminDesk({
   const [pending, startTransition] = useTransition();
   const [filter, setFilter] = useState<FilterState>("All");
   const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
   const [highlight, setHighlight] = useState<string | null>(null);
   const [prefill, setPrefill] = useState<{ facilityId: string; start: string; n: number } | null>(null);
   const [notice, setNotice] = useState("Review requests and protect every open slot.");
+
+  useLiveReservations(({ type, row }) => {
+    if (type === "INSERT") {
+      ping();
+      toast(`New request ${row.code ?? ""}`.trim());
+    }
+    router.refresh();
+  });
 
   const today = dates[0];
   const todayLabel = `${today.day} · ${today.month} ${today.date}, ${today.year}`;
@@ -99,6 +112,10 @@ export default function AdminDesk({
       return [r.code, r.userName, ...r.items.map((i) => i.facilityName)].some((v) => v.toLowerCase().includes(q));
     });
   }, [queue, filter, query]);
+  const totalPages = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
+  // A live refresh can shrink the list under the current page.
+  const currentPage = Math.min(page, totalPages);
+  const visiblePage = visible.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   const run = (task: () => Promise<{ ok: boolean; error?: string }>, success: string, onOk?: () => void) =>
     startTransition(async () => {
@@ -124,6 +141,7 @@ export default function AdminDesk({
   const pickRequest = (code: string) => {
     setFilter("All");
     setQuery("");
+    setPage(Math.floor(Math.max(0, queue.findIndex((r) => r.code === code)) / PAGE_SIZE) + 1);
     setHighlight(code);
     setTimeout(() => document.getElementById(`req-${code}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 0);
   };
@@ -153,7 +171,7 @@ export default function AdminDesk({
         <section className="admin-content">
           <header className="admin-content__header" data-reveal>
             <div><p className="eyebrow">{todayLabel}</p><h2 id="overview">Reservation desk</h2></div>
-            <div className="admin-search"><Search size={17} /><input aria-label="Search reservations" placeholder="Search reservation ID or name" value={query} onChange={(e) => setQuery(e.target.value)} /></div>
+            <div className="admin-search"><Search size={17} /><input aria-label="Search reservations" placeholder="Search reservation ID or name" value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} /></div>
           </header>
           <p className="admin-notice">{notice}</p>
 
@@ -167,14 +185,14 @@ export default function AdminDesk({
             <div className="table-heading"><div><p className="eyebrow">ACTION QUEUE</p><h3>Requests to review</h3></div></div>
             <div className="reservation-filters" aria-label="Reservation status filters">
               {FILTERS.map((state) => (
-                <button key={state} className={filter === state ? "reservation-filter reservation-filter--active" : "reservation-filter"} onClick={() => setFilter(state)} aria-pressed={filter === state}>
+                <button key={state} className={filter === state ? "reservation-filter reservation-filter--active" : "reservation-filter"} onClick={() => { setFilter(state); setPage(1); }} aria-pressed={filter === state}>
                   {state}<span>{state === "All" ? queue.length : queue.filter((r) => STATE_LABEL[r.status] === state).length}</span>
                 </button>
               ))}
             </div>
             <div className="request-table">
               <div className="request-row request-row--header"><span>REQUEST</span><span>FACILITY &amp; TIME</span><span>PAYMENT</span><span>STATUS</span><span>ACTION</span></div>
-              {visible.map((r) => (
+              {visiblePage.map((r) => (
                 <div className={highlight === r.code ? "request-row request-row--highlight" : "request-row"} key={r.id} id={`req-${r.code}`}>
                   <div><strong>{r.userName || "Unnamed"}</strong><p>{r.code} · {r.userRole}</p></div>
                   <div>
@@ -183,9 +201,12 @@ export default function AdminDesk({
                   </div>
                   <div>
                     <span className="payment-label">{PAYMENT_LABEL[r.paymentStatus]}{r.totalPhp > 0 ? ` · ${formatPhp(r.totalPhp)}` : ""}</span>
-                    {r.paymentRef && <p className="payment-ref">Ref {r.paymentRef}</p>}
-                    {r.paymentStatus === "submitted" && (
-                      <button className="reservation-filter" disabled={pending} onClick={() => run(() => verifyPayment(r.id), `Payment verified for ${r.code}.`)}>Verify</button>
+                    {r.paymentRef && <p className="payment-ref">GCash ref {r.paymentRef}</p>}
+                    {(r.paymentStatus === "unpaid" || r.paymentStatus === "submitted") && r.status !== "rejected" && r.status !== "cancelled" && (
+                      <button className="reservation-filter" disabled={pending} onClick={() => run(() => setPaymentVerified(r.id, true), `Payment verified for ${r.code}.`)}>Mark paid</button>
+                    )}
+                    {r.paymentStatus === "verified" && (
+                      <button className="reservation-filter" disabled={pending} onClick={() => run(() => setPaymentVerified(r.id, false), `Payment for ${r.code} marked unpaid.`)}>Undo paid</button>
                     )}
                   </div>
                   <span className={r.status === "approved" ? "admin-state admin-state--approved" : r.status === "rejected" || r.status === "cancelled" ? "admin-state admin-state--rejected" : "admin-state"}>{STATE_LABEL[r.status]}</span>
@@ -201,6 +222,7 @@ export default function AdminDesk({
               ))}
               {visible.length === 0 && <p className="filter-empty">No {filter.toLowerCase()} reservations match this view.</p>}
             </div>
+            <Pager page={currentPage} totalPages={totalPages} onPage={setPage} />
           </section>
 
           <CourtsCalendar grid={grid} dates={dates} dateIso={dateIso} onDateChange={changeDate} onPickRequest={pickRequest} onPickOpen={pickOpen} />

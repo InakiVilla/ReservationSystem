@@ -382,6 +382,7 @@ export type Database = {
         }[]
       }
       is_admin: { Args: never; Returns: boolean }
+      unverify_payment: { Args: { p_id: string }; Returns: undefined }
       verify_payment: { Args: { p_id: string }; Returns: undefined }
     }
     Enums: {
