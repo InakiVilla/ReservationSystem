@@ -23,7 +23,8 @@ export type QueueItem = ReservationView & {
 };
 
 /** Reads a Postgres tstzrange such as ["2026-11-23 11:00:00+00","2026-11-23 13:00:00+00"). */
-export function parsePeriod(range: string): { start: string; end: string } {
+export function parsePeriod(range: unknown): { start: string; end: string } {
+  if (typeof range !== "string") throw new Error(`Unreadable period: ${String(range)}`);
   const match = range.match(/"([^"]+)","([^"]+)"/);
   if (!match) throw new Error(`Unreadable period: ${range}`);
   const iso = (s: string) => new Date(s.replace(" ", "T").replace(/([+-]\d\d)$/, "$1:00")).toISOString();

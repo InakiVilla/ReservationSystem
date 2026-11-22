@@ -12,7 +12,7 @@ test.afterAll(async ({ browser }) => {
 
 test('cancelling asks in a dialog, Escape keeps the booking, confirming cancels it', async ({ page }) => {
   await login(page, USERS.student)
-  const code = await bookBlock(page, { facility: 'basketball', date: nextWeekday(), time: '7:00–9:00 PM' })
+  const { code } = await bookBlock(page, { facility: 'basketball', date: nextWeekday() })
 
   await page.goto('/passes')
   await page.getByRole('button', { name: 'Cancel request' }).click()

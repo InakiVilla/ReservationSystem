@@ -124,6 +124,7 @@ export default function BookingFlow({
   const [picked, setSelections] = useState<Record<string, string[]>>({});
   // Picks that someone else has since taken drop out on their own.
   const selections = openPicks(picked, availability);
+  const [payMethod, setPayMethod] = useState<"desk" | "gcash">("desk");
   const [paymentRef, setPaymentRef] = useState("");
   const [receipt, setReceipt] = useState<Receipt | null>(null);
 
@@ -201,7 +202,8 @@ export default function BookingFlow({
       picks.map((start) => ({ facilityId, start, end: endOf(facilityId, start) })),
     );
     startTransition(async () => {
-      const res = await submitReservation({ bookingDate: dateIso, items, paymentRef: paymentRef || undefined });
+      // A desk payment has no reference; the desk marks it paid when the money arrives.
+      const res = await submitReservation({ bookingDate: dateIso, items, paymentRef: payMethod === "gcash" ? paymentRef : undefined });
       if (res.ok) {
         fireConfetti(origin);
         setReceipt({ code: res.code, total: res.total, dateLabel, lines, quote, hours: totalBlocks * 2 });
@@ -343,11 +345,23 @@ export default function BookingFlow({
                   <div className="mt-8 mb-6">
                     <OrderSummary title="Order Summary" dateLabel={dateLabel} lines={lines} quote={quote} hours={totalBlocks * 2} role={role} animated />
                     {quote.total > 0 && (
-                      <label className="auth-field max-w-md mx-auto">
-                        <span>Payment reference (optional)</span>
-                        <input value={paymentRef} onChange={(e) => setPaymentRef(e.target.value)} maxLength={80} />
-                        <small className="text-sm text-gray-600">GCash or receipt number. Staff will verify it.</small>
-                      </label>
+                      <div className="max-w-md mx-auto flex flex-col gap-4">
+                        <RadioGroup aria-label="Payment method" value={payMethod} onValueChange={(v) => setPayMethod(v as "desk" | "gcash")} className="court-row">
+                          <Radio.Root value="desk" nativeButton render={<button type="button" />} className="court-choice">Pay at the desk</Radio.Root>
+                          <Radio.Root value="gcash" nativeButton render={<button type="button" />} className="court-choice">GCash</Radio.Root>
+                        </RadioGroup>
+                        {payMethod === "gcash" && (
+                          <>
+                            {/* shortcut: placeholder until the school's GCash QR image is provided */}
+                            <div className="gcash-placeholder" role="img" aria-label="GCash QR code (placeholder)">GCash QR goes here</div>
+                            <label className="auth-field">
+                              <span>GCash reference number</span>
+                              <input value={paymentRef} onChange={(e) => setPaymentRef(e.target.value)} maxLength={80} required />
+                              <small className="text-sm text-gray-600">From your GCash receipt. Staff will verify it.</small>
+                            </label>
+                          </>
+                        )}
+                      </div>
                     )}
                   </div>
                 )}
@@ -359,7 +373,7 @@ export default function BookingFlow({
                       {court?.name} · {chosenDate.day} {chosenDate.date} · {totalBlocks} {totalBlocks === 1 ? "block" : "blocks"}
                     </strong>
                   </div>
-                  <button className="ink-button shrink-0" disabled={!readyToReview || pending} onClick={(e) => submit(e.currentTarget)}>
+                  <button className="ink-button shrink-0" disabled={!readyToReview || pending || (quote.total > 0 && payMethod === "gcash" && !paymentRef.trim())} onClick={(e) => submit(e.currentTarget)}>
                     {pending ? "Sending" : "Send request"} <ArrowRight size={17} strokeWidth={3} />
                   </button>
                 </div>

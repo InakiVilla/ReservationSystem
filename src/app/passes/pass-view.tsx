@@ -8,6 +8,8 @@ import { toPng } from "html-to-image";
 import { toast } from "sonner";
 import { AlertDialog } from "@base-ui/react/alert-dialog";
 import BrandHeader from "@/components/BrandHeader";
+import Pager from "@/components/Pager";
+import { useLiveReservations } from "@/lib/live-reservations";
 import type { ReservationStatus, ReservationView } from "@/lib/reservation-view";
 import { cancelReservation } from "./actions";
 
@@ -56,6 +58,12 @@ export default function PassView({
   const [activeId, setActiveId] = useState(upcoming[0]?.id);
   const [page, setPage] = useState(1);
   const passRef = useRef<HTMLElement>(null);
+
+  useLiveReservations(({ row }) => {
+    const before = upcoming.find((r) => r.id === row.id);
+    if (before?.status === "pending" && row.status === "approved") toast.success(`${row.code} is confirmed. Your QR pass is ready.`);
+    router.refresh();
+  });
 
   const active = upcoming.find((r) => r.id === activeId) ?? upcoming[0];
   const totalPages = Math.max(1, Math.ceil(history.length / PAGE_SIZE));
@@ -201,7 +209,10 @@ export default function PassView({
                   <p className="qr-caption">Your code appears once staff approve this request.</p>
                 )}
                 <p className="qr-caption"><ShieldCheck size={16} /> Present a valid school ID with your pass.</p>
-                <button className="ghost-button ghost-button--full" onClick={savePass}><Download size={16} /> Save pass image</button>
+                {/* A pending pass has no QR yet, so there is nothing worth saving. */}
+                {active.status === "approved" && (
+                  <button className="ghost-button ghost-button--full" onClick={savePass}><Download size={16} /> Save pass image</button>
+                )}
                 {(active.status === "pending" || active.status === "approved") && (
                   <AlertDialog.Root>
                     <AlertDialog.Trigger className="text-action text-sm font-bold underline" disabled={pending}>
@@ -254,25 +265,7 @@ export default function PassView({
             </div>
           )}
 
-          {totalPages > 1 && (
-            <div className="flex justify-between items-center mt-8 pt-6 border-t border-gray-200">
-              <button
-                onClick={() => setPage((n) => Math.max(1, n - 1))}
-                disabled={page === 1}
-                className="px-5 py-2.5 text-sm font-bold text-gray-700 bg-white border-2 border-gray-200 rounded-lg disabled:opacity-40 disabled:cursor-not-allowed hover:bg-gray-50 hover:border-gray-300 transition-all"
-              >
-                ← Previous
-              </button>
-              <span className="font-mono-space text-sm text-gray-500 font-bold">Page {page} of {totalPages}</span>
-              <button
-                onClick={() => setPage((n) => Math.min(totalPages, n + 1))}
-                disabled={page === totalPages}
-                className="px-5 py-2.5 text-sm font-bold text-gray-700 bg-white border-2 border-gray-200 rounded-lg disabled:opacity-40 disabled:cursor-not-allowed hover:bg-gray-50 hover:border-gray-300 transition-all"
-              >
-                Next →
-              </button>
-            </div>
-          )}
+          <Pager page={page} totalPages={totalPages} onPage={setPage} />
         </section>
       </main>
     </div>
