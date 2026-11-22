@@ -29,8 +29,9 @@ On a phone the same pages reflow into a single column with a bottom sheet menu:
 The site keeps a court-poster look: court blue, marigold and a black ink outline, with Fredoka headlines. Everything around it is quieter, so the booking flow stays easy to read.
 
 - Cool neutral page surface, with tokens for court blue, marigold and ink in `src/app/globals.css`.
-- Figtree for the interface, Fredoka for display, Space Mono for times, codes and prices.
-- The hero headline drops in one piece. Stickers appear only in the hero.
+- Figtree for the interface, Fredoka for display, Orbitron for the hero headline, Space Mono for times, codes and prices.
+- The home hero is a periwinkle poster: "Book Your Court" in gold Orbitron, with four real sport cutouts (basketball, pickleball ball, paddle, volleyball) that fly in from the corners with GSAP. The header fades in once the intro ends. Reduced motion shows the finished poster. Code: `src/components/motion/HeroCourt.tsx`.
+- The header logo is the USPF seal, from uspf.edu.ph.
 - Four real ball photos rest under "Good to know" and can be thrown anywhere on the page. Reduced motion shows a static row. The physics lives in `src/lib/ball-world.ts`.
 - Menus, radio and checkbox groups and the cancel dialog are Base UI; the mobile drawer is Vaul; the live total animates with NumberFlow.
 - A readability test enforces a 14px type floor and 16px paragraphs.

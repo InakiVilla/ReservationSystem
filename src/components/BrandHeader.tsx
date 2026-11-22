@@ -6,7 +6,7 @@ import { Drawer } from "vaul";
 import NextLink from "next/link";
 import Link from "@/components/motion/TransitionLink";
 import { usePathname } from "next/navigation";
-import logoImg from "@/assets/web/logo.webp";
+import logoImg from "@/assets/web/uspf-seal.png"; // seal cut from uspf.edu.ph/assets/images/uspf-official-logo.png (90px is the largest the site serves)
 import { useSessionUser } from "@/components/session-provider";
 import TextRoll from "@/components/motion/TextRoll";
 import { signOut } from "@/app/(auth)/actions";
@@ -26,7 +26,7 @@ export default function BrandHeader() {
       <div className="site-header__inner">
         <Link href="/" className="brand-lockup" aria-label="USP Reservations home">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="brand-mark" src={logoImg.src} alt="USP Reservations court mark" />
+          <img className="brand-mark" src={logoImg.src} alt="" />
           <span>
             <strong>USP</strong>
             <small>Reservations</small>
