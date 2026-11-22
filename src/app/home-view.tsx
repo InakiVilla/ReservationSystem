@@ -1,14 +1,13 @@
 "use client";
 
-import { ArrowRight, CalendarDays, CheckCircle2, ChevronRight, MapPin, Users } from "lucide-react";
+import { CalendarDays, CheckCircle2, MapPin, Users } from "lucide-react";
 import Link from "@/components/motion/TransitionLink";
 import BrandHeader from "@/components/BrandHeader";
-import HeroHeadline from "@/components/motion/HeroHeadline";
-import HeroStickers from "@/components/motion/HeroStickers";
+import HeroCourt from "@/components/motion/HeroCourt";
 import Image from "next/image";
 import BallDock from "@/components/motion/BallDock";
 import BallLayer from "@/components/motion/BallLayer";
-import { facilityArt, groupDetail, groupPhoto } from "@/lib/facility-art";
+import { groupDetail, groupPhoto } from "@/lib/facility-art";
 import { openLabel, type CardSummary } from "@/lib/facility-summary";
 
 export default function HomeView({ cards }: { cards: CardSummary[] }) {
@@ -16,21 +15,7 @@ export default function HomeView({ cards }: { cards: CardSummary[] }) {
     <div className="app-shell">
       <BrandHeader />
       <main>
-        <section className="hero-poster" aria-labelledby="hero-heading">
-          <HeroStickers
-            stickers={[
-              { key: "basketball", src: facilityArt.basketball.src, alt: "Basketball court sticker", className: "hero-sticker--ball" },
-              { key: "volleyball", src: facilityArt.volleyball.src, alt: "Volleyball court sticker", className: "hero-sticker--volley" },
-              { key: "pickleball", src: facilityArt.pickleball.src, alt: "Pickleball court sticker", className: "hero-sticker--paddle" },
-              { key: "football", src: facilityArt.football.src, alt: "Football field sticker", className: "hero-sticker--football" },
-            ]}
-          />
-          <div className="hero-poster__content">
-            <HeroHeadline id="hero-heading" />
-            <p className="hero-copy">Pick a space, lock a time, and get back to the game. Facility requests are reviewed by campus staff.</p>
-            <div className="hero-actions"><a className="ink-button ink-button--hero" href="#facilities">Find a court <ArrowRight size={18} strokeWidth={3} /></a><Link href="/passes" className="hero-text-link">See my bookings <ChevronRight size={17} strokeWidth={3} /></Link></div>
-          </div>
-        </section>
+        <HeroCourt />
 
         <section id="facilities" className="facilities-section">
           <div className="section-intro section-intro--split">

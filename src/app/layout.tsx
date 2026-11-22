@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Fredoka, Figtree, Space_Mono } from "next/font/google";
+import { Fredoka, Figtree, Orbitron, Space_Mono } from "next/font/google";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import PageTransition from "@/components/motion/PageTransition";
 import SmoothScroll from "@/components/motion/SmoothScroll";
@@ -15,6 +15,12 @@ const fredoka = Fredoka({
 
 const figtree = Figtree({
   variable: "--font-ui",
+  subsets: ["latin"],
+});
+
+const orbitron = Orbitron({
+  variable: "--font-display",
+  weight: "900",
   subsets: ["latin"],
 });
 
@@ -36,7 +42,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${fredoka.variable} ${figtree.variable} ${spaceMono.variable} antialiased`}
+      className={`${fredoka.variable} ${figtree.variable} ${spaceMono.variable} ${orbitron.variable} antialiased`}
     >
       <body>
         <SessionProvider user={user}>
