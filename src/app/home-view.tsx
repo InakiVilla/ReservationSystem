@@ -1,69 +1,58 @@
 "use client";
 
-import { ArrowRight, CalendarDays, CheckCircle2, ChevronRight, MapPin, Users } from "lucide-react";
-import Link from "@/components/motion/TransitionLink";
 import BrandHeader from "@/components/BrandHeader";
-import HeroHeadline from "@/components/motion/HeroHeadline";
-import HeroStickers from "@/components/motion/HeroStickers";
-import Image from "next/image";
-import BallDock from "@/components/motion/BallDock";
-import BallLayer from "@/components/motion/BallLayer";
-import { facilityArt, groupDetail, groupPhoto } from "@/lib/facility-art";
-import { openLabel, type CardSummary } from "@/lib/facility-summary";
+import HeroCourt from "@/components/motion/HeroCourt";
+import CourtWall from "@/components/shop/CourtWall";
+import SiteFooter from "@/components/shop/SiteFooter";
+import type { CardSummary } from "@/lib/facility-summary";
 
-export default function HomeView({ cards }: { cards: CardSummary[] }) {
+export default function HomeView({ cards, todayLabel }: { cards: CardSummary[]; todayLabel: string }) {
+  const openToday = cards.reduce((n, c) => n + (c.href ? c.openToday : 0), 0);
   return (
-    <div className="app-shell">
+    <div className="home-page">
       <BrandHeader />
       <main>
-        <section className="hero-poster" aria-labelledby="hero-heading">
-          <HeroStickers
-            stickers={[
-              { key: "basketball", src: facilityArt.basketball.src, alt: "Basketball court sticker", className: "hero-sticker--ball" },
-              { key: "volleyball", src: facilityArt.volleyball.src, alt: "Volleyball court sticker", className: "hero-sticker--volley" },
-              { key: "pickleball", src: facilityArt.pickleball.src, alt: "Pickleball court sticker", className: "hero-sticker--paddle" },
-              { key: "football", src: facilityArt.football.src, alt: "Football field sticker", className: "hero-sticker--football" },
-            ]}
-          />
-          <div className="hero-poster__content">
-            <HeroHeadline id="hero-heading" />
-            <p className="hero-copy">Pick a space, lock a time, and get back to the game. Facility requests are reviewed by campus staff.</p>
-            <div className="hero-actions"><a className="ink-button ink-button--hero" href="#facilities">Find a court <ArrowRight size={18} strokeWidth={3} /></a><Link href="/passes" className="hero-text-link">See my bookings <ChevronRight size={17} strokeWidth={3} /></Link></div>
+        <HeroCourt openToday={openToday} />
+
+        <section id="courts" className="courts" aria-labelledby="courts-title">
+          <div className="wrap">
+            <div className="section-head">
+              <h2 id="courts-title" className="display">Pick a court</h2>
+              <p>Today is {todayLabel}. Weekday blocks run 7 PM to 11 PM; weekends from 9 AM.</p>
+            </div>
+            <CourtWall cards={cards} />
           </div>
         </section>
 
-        <section id="facilities" className="facilities-section">
-          <div className="section-intro section-intro--split">
-            <h2>Choose your<br /><span>home court</span></h2>
-            <p>Every booking follows campus operating hours. Weekday courts open from <strong>7:00 PM to 11:00 PM</strong>; weekend times depend on the facility.</p>
+        <section className="hours" aria-labelledby="hours-title">
+          <div className="wrap">
+          <div className="section-head">
+            <h2 id="hours-title" className="display">When courts are open</h2>
+            <p>Every request is checked by campus staff before it becomes a pass.</p>
           </div>
-          <div className="facility-grid">
-            {cards.map((card) => (
-              <article key={card.group} className="facility-card">
-                <div className="facility-card__media">
-                  <Image className="facility-card__photo" src={groupPhoto[card.group]} alt="" fill sizes="(max-width: 680px) 100vw, (max-width: 1180px) 50vw, 25vw" />
-                  <span className={card.bookable ? "status-sticker" : "status-sticker status-sticker--muted"}>{card.bookable ? openLabel(card.openToday) : "Schedule pending"}</span>
-                </div>
-                <div className="facility-card__body">
-                  <span className="facility-card__type">{groupDetail[card.group].type}</span>
-                  <h3>{card.name}</h3>
-                  <p className="facility-detail">{groupDetail[card.group].detail}</p>
-                  <div className="facility-meta"><MapPin size={16} strokeWidth={1.5} /> {card.location}</div>
-                  <div className="facility-card__footer">
-                    <strong>{card.rateLabel}</strong>
-                    {card.href ? <Link className="ink-button ink-button--small" href={card.href}>Reserve</Link> : <span className="facility-note">Ask facility staff</span>}
-                  </div>
-                </div>
-              </article>
-            ))}
+          <div className="hours__grid">
+          <div className="hours__table">
+          <table>
+            <thead>
+              <tr><th scope="col">Days</th><th scope="col">Hours</th><th scope="col">Blocks</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">Monday to Friday</th><td>7:00 PM to 11:00 PM</td><td>2 blocks of 2 hours</td></tr>
+              <tr><th scope="row">Saturday and Sunday</th><td>From 9:00 AM</td><td>2-hour blocks all day</td></tr>
+              <tr><th scope="row">Football field</th><td>Not online yet</td><td>Ask facility staff</td></tr>
+            </tbody>
+          </table>
+          </div>
+          <div className="notes">
+            <div><h3>Staff approve every request</h3><p>You send a request for a block. Campus staff approve it, usually the same day.</p></div>
+            <div><h3>Paid courts need proof of payment</h3><p>Pay by GCash and upload the receipt, or pay at the facility desk. Staff check it before approving.</p></div>
+            <div><h3>Your pass gets you in</h3><p>Once approved, your booking becomes a pass with a QR code. Staff scan it at the door.</p></div>
+          </div>
+          </div>
           </div>
         </section>
-
-        <section className="rules-strip"><div className="rules-strip__tag">Good to know</div><div><CalendarDays size={22} /><p><strong>Book in blocks.</strong> Weekday reservations use two-hour periods.</p></div><div><Users size={22} /><p><strong>Campus-first.</strong> Student and staff access is verified at check-in.</p></div><div><CheckCircle2 size={22} /><p><strong>Stay updated.</strong> Approved requests may need payment verification.</p></div></section>
-        <BallDock />
-        <BallLayer dockId="ball-dock" />
       </main>
-      <footer className="site-footer"><div className="site-footer__row"><p><strong>USP Reservations</strong> · Campus playbook</p><p>© {new Date().getFullYear()} USP Reservations · <Link href="/credits">Photo credits</Link></p></div></footer>
+      <SiteFooter />
     </div>
   );
 }

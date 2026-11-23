@@ -8,5 +8,6 @@ export default async function Home() {
     getAvailability(manilaToday()),
   ]);
 
-  return <HomeView cards={summarizeForCards(facilities, availability)} />;
+  const todayLabel = new Intl.DateTimeFormat("en-PH", { timeZone: "Asia/Manila", weekday: "long", day: "numeric", month: "long" }).format(new Date());
+  return <HomeView cards={summarizeForCards(facilities, availability)} todayLabel={todayLabel} />;
 }

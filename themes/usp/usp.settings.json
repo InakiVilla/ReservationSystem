@@ -1,0 +1,59 @@
+{
+  "name": "usp",
+  "like": "neutral",
+  "mode": "light-only",
+  "settings": [
+    {
+      "thing": "spacing",
+      "value": "roomy",
+      "source": "dial",
+      "on": "inputs"
+    },
+    {
+      "thing": "spacing",
+      "value": "spacious",
+      "source": "dial",
+      "on": "button"
+    },
+    {
+      "thing": "font",
+      "value": "Plus Jakarta Sans",
+      "source": "dial"
+    },
+    {
+      "thing": "font",
+      "value": "Plus Jakarta Sans",
+      "source": "dial",
+      "on": "heading"
+    },
+    {
+      "thing": "corners",
+      "value": "round",
+      "source": "dial"
+    },
+    {
+      "thing": "neutral",
+      "value": "#59627a",
+      "source": "dial"
+    },
+    {
+      "thing": "accent",
+      "value": "#9fb8f6",
+      "source": "dial"
+    },
+    {
+      "thing": "corners",
+      "value": "pill",
+      "source": "dial",
+      "on": "button"
+    },
+    {
+      "thing": "font-weight",
+      "value": "600",
+      "source": "property",
+      "on": "button"
+    }
+  ],
+  "lifted": [],
+  "palette": "32b68bdba06c16fd8b43cce973d7bd8c71eaa5ee1e4526e0e24818f4d546b5d8"
+}

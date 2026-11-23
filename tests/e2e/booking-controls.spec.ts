@@ -8,21 +8,19 @@ test.describe('booking controls', () => {
     await login(page, USERS.student)
   })
 
-  test('facility, date and time blocks are real radio and checkbox controls', async ({ page }) => {
+  test('days and time blocks are real radio and checkbox controls', async ({ page }) => {
     const date = nextWeekday()
     await page.goto(bookingUrl('basketball', date))
+    await expect(page.locator('h1')).toHaveText('Basketball')
 
-    const facility = page.getByRole('radiogroup', { name: 'Facility' })
-    await expect(facility.getByRole('radio', { name: /Basketball/ })).toHaveAttribute('aria-checked', 'true')
-
-    const dates = page.getByRole('radiogroup', { name: 'Date' })
-    const checkedDate = dates.getByRole('radio', { checked: true })
+    const checkedDate = page.locator('.days').getByRole('radio', { checked: true })
     await expect(checkedDate).toHaveCount(1)
 
-    const blocks = page.getByRole('group', { name: 'Time blocks' })
-    const boxes = blocks.getByRole('checkbox')
+    // Rows slide in on load; count them once they are visible.
+    await expect(page.locator('label.slot').last()).toBeVisible()
+    const boxes = page.locator('.slots').getByRole('checkbox')
     expect(await boxes.count()).toBeGreaterThan(0)
-    expect(await page.locator('button.slot-choice').count()).toBe(await boxes.count())
+    expect(await page.locator('label.slot').count()).toBe(await boxes.count())
 
     await checkedDate.focus()
     await page.keyboard.press('ArrowRight')
@@ -32,17 +30,17 @@ test.describe('booking controls', () => {
 
   test('picking a block checks it and shows an animated total', async ({ page }) => {
     await page.goto(bookingUrl('basketball', nextWeekday()))
-    const slot = page.locator('button.slot-choice:not([disabled])').first()
+    const slot = page.locator('label.slot:not(.is-taken)').first()
     await slot.click()
-    await expect(slot).toHaveAttribute('aria-checked', 'true')
-    await expect(page.locator('number-flow-react').first()).toBeVisible()
+    await expect(slot.locator('input')).toBeChecked()
+    await expect(page.locator('.send number-flow-react')).toBeVisible()
   })
 
   test('pickleball courts are a radio group', async ({ page }) => {
     await page.goto(bookingUrl('pickleball', nextWeekday()))
     const courts = page.getByRole('radiogroup', { name: 'Court' })
     expect(await courts.getByRole('radio').count()).toBeGreaterThanOrEqual(2)
-    await courts.getByRole('radio', { name: /Court 2/ }).click()
-    await expect(courts.getByRole('radio', { name: /Court 2/ })).toHaveAttribute('aria-checked', 'true')
+    await courts.getByRole('radio', { name: /Court B/ }).click()
+    await expect(courts.getByRole('radio', { name: /Court B/ })).toBeChecked()
   })
 })

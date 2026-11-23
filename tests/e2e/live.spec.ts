@@ -23,7 +23,7 @@ test('admin hears a new request, and the student sees the approval live', async 
   await student.goto('/passes')
   await student.waitForTimeout(3000)
   await admin.click(`button[aria-label="Approve ${code}"]`)
-  await expect(student.getByText(`${code} is confirmed`)).toBeVisible({ timeout: 15_000 })
+  await expect(student.getByText(`${code} is approved`)).toBeVisible({ timeout: 15_000 })
 
   await adminContext.close()
   await studentContext.close()

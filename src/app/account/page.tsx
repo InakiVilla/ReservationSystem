@@ -1,4 +1,6 @@
+import { Button } from "@astryxdesign/core/Button";
 import BrandHeader from "@/components/BrandHeader";
+import SiteFooter from "@/components/shop/SiteFooter";
 import { requireUser } from "@/lib/auth/dal";
 import { signOut } from "@/app/(auth)/actions";
 
@@ -8,7 +10,7 @@ export default async function AccountPage() {
   const user = await requireUser("/account");
 
   return (
-    <div className="app-shell app-shell--cream">
+    <div className="shop-page form-page">
       <BrandHeader />
       <main className="auth-page">
         <div className="page-heading" data-reveal>
@@ -16,7 +18,7 @@ export default async function AccountPage() {
             <h1>
               Your
               <br />
-              <span>account.</span>
+              <span>account</span>
             </h1>
           </div>
         </div>
@@ -36,12 +38,11 @@ export default async function AccountPage() {
             </div>
           </dl>
           <form action={signOut}>
-            <button type="submit" className="ghost-button">
-              Sign out
-            </button>
+            <Button variant="secondary" size="lg" type="submit" label="Sign out" />
           </form>
         </div>
       </main>
+      <SiteFooter />
     </div>
   );
 }

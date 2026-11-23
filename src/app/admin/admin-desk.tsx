@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { CalendarDays, Check, ClipboardCheck, Clock3, Search, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -17,6 +17,12 @@ import CourtsCalendar from "./courts-calendar";
 import Pager from "@/components/Pager";
 import { ping, useLiveReservations } from "@/lib/live-reservations";
 import { decideReservation, setPaymentVerified } from "./actions";
+
+const NAV = [
+  { id: "overview", label: "Overview", Icon: ClipboardCheck },
+  { id: "requests", label: "Reservations", Icon: CalendarDays },
+  { id: "calendar", label: "Courts calendar", Icon: Clock3 },
+] as const;
 
 type FilterState = "All" | "Pending" | "Approved" | "Rejected";
 const FILTERS: FilterState[] = ["All", "Pending", "Approved", "Rejected"];
@@ -153,19 +159,34 @@ export default function AdminDesk({
 
   const changeDate = (iso: string) => router.replace(`/admin?date=${iso}`, { scroll: false });
 
+  // The rail marks whichever section is nearest the top of the screen.
+  const [section, setSection] = useState<string>("overview");
+  useEffect(() => {
+    const els = NAV.map((n) => document.getElementById(n.id)).filter((el): el is HTMLElement => !!el);
+    const io = new IntersectionObserver(
+      (entries) => {
+        const hit = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+        if (hit) setSection(hit.target.id);
+      },
+      { rootMargin: "-20% 0px -60% 0px" },
+    );
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, []);
+
   return (
     <div className="app-shell admin-shell">
       <BrandHeader />
       <main className="admin-page">
         <aside className="admin-rail">
-          <p className="admin-rail__label">USP FACILITY DESK</p>
-          <h1>Facility<br /><span>desk.</span></h1>
+          <h1>Facility desk</h1>
           <nav className="admin-nav" aria-label="Admin navigation">
-            <a className="admin-nav__item admin-nav__item--active" href="#overview"><ClipboardCheck size={18} /> Overview</a>
-            <a className="admin-nav__item" href="#requests"><CalendarDays size={18} /> Reservations <b>{pendingCount}</b></a>
-            <a className="admin-nav__item" href="#calendar"><Clock3 size={18} /> Courts calendar</a>
+            {NAV.map(({ id, label, Icon }) => (
+              <a key={id} className={section === id ? "admin-nav__item admin-nav__item--active" : "admin-nav__item"} href={`#${id}`} aria-current={section === id ? "true" : undefined} onClick={() => setSection(id)}>
+                <Icon size={18} /> {label} {id === "requests" && pendingCount > 0 && <b>{pendingCount}</b>}
+              </a>
+            ))}
           </nav>
-          <div className="admin-rail__note"><span>LOGGED</span><p>Every decision is recorded in the audit list below.</p></div>
         </aside>
 
         <section className="admin-content">
@@ -176,13 +197,13 @@ export default function AdminDesk({
           <p className="admin-notice">{notice}</p>
 
           <div className="stat-row">
-            <article className="admin-stat"><span className="stat-icon stat-icon--yellow"><ClipboardCheck size={19} /></span><div><small>AWAITING REVIEW</small><strong>{String(pendingCount).padStart(2, "0")}</strong><p>Requests need a decision</p></div></article>
-            <article className="admin-stat"><span className="stat-icon stat-icon--blue"><CalendarDays size={19} /></span><div><small>IN THE QUEUE</small><strong>{String(queue.length).padStart(2, "0")}</strong><p>Reservations on file</p></div></article>
-            <article className="admin-stat"><span className="stat-icon stat-icon--ink"><Clock3 size={19} /></span><div><small>NEXT CHECK-IN</small><strong>{nextCheckIn ? nextCheckIn.i.label : "—"}</strong><p>{nextCheckIn ? `${nextCheckIn.i.facilityName} · ${dayLabel(nextCheckIn.r.bookingDate)}` : "No confirmed visits yet"}</p></div></article>
+            <article className="admin-stat"><span className="stat-icon stat-icon--yellow"><ClipboardCheck size={19} /></span><div><small>Awaiting review</small><strong>{pendingCount}</strong><p>Requests need a decision</p></div></article>
+            <article className="admin-stat"><span className="stat-icon stat-icon--blue"><CalendarDays size={19} /></span><div><small>In the queue</small><strong>{queue.length}</strong><p>Reservations on file</p></div></article>
+            <article className="admin-stat"><span className="stat-icon stat-icon--ink"><Clock3 size={19} /></span><div><small>Next check-in</small><strong>{nextCheckIn ? nextCheckIn.i.label : "—"}</strong><p>{nextCheckIn ? `${nextCheckIn.i.facilityName} · ${dayLabel(nextCheckIn.r.bookingDate)}` : "No confirmed visits yet"}</p></div></article>
           </div>
 
           <section id="requests" className="request-table-wrap">
-            <div className="table-heading"><div><p className="eyebrow">ACTION QUEUE</p><h3>Requests to review</h3></div></div>
+            <div className="table-heading"><div><h3>Requests to review</h3></div></div>
             <div className="reservation-filters" aria-label="Reservation status filters">
               {FILTERS.map((state) => (
                 <button key={state} className={filter === state ? "reservation-filter reservation-filter--active" : "reservation-filter"} onClick={() => { setFilter(state); setPage(1); }} aria-pressed={filter === state}>
@@ -191,7 +212,7 @@ export default function AdminDesk({
               ))}
             </div>
             <div className="request-table">
-              <div className="request-row request-row--header"><span>REQUEST</span><span>FACILITY &amp; TIME</span><span>PAYMENT</span><span>STATUS</span><span>ACTION</span></div>
+              <div className="request-row request-row--header"><span>Request</span><span>Facility &amp; time</span><span>Payment</span><span>Status</span><span>Action</span></div>
               {visiblePage.map((r) => (
                 <div className={highlight === r.code ? "request-row request-row--highlight" : "request-row"} key={r.id} id={`req-${r.code}`}>
                   <div><strong>{r.userName || "Unnamed"}</strong><p>{r.code} · {r.userRole}</p></div>
@@ -237,7 +258,7 @@ export default function AdminDesk({
           />
 
           <section className="request-table-wrap">
-            <div className="table-heading"><div><p className="eyebrow">AUDIT</p><h3>Recent activity</h3></div></div>
+            <div className="table-heading"><div><h3>Recent activity</h3></div></div>
             <div className="request-table">
               {audit.length === 0 && <p className="filter-empty">Nothing has happened yet.</p>}
               {audit.map((a) => (

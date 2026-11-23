@@ -4,42 +4,51 @@
 
 USP Reservations is a sports facility booking site for a school. Students and staff sign in, see which courts are open this week, and send a reservation request. Facility staff approve requests, verify payments, close courts for maintenance and check people in by scanning the QR code on their pass.
 
-![Home page on desktop](docs/verification-2026-11/home-1440.png)
+![Home page: the Book Your Court poster](docs/screenshots-2026-11-24/home-hero.png)
+
+![Pick a court: one tile per court](docs/screenshots-2026-11-24/home-courts.png)
 
 ## Features
 
-- **Find a court.** Four facility cards, each with a photo, the rate and how many slots are open today.
-- **Book in blocks.** Pick a court, a date and one or more two-hour blocks. Booking is live: a slot someone else is holding shows as held straight away.
-- **Your pass.** Approved bookings get a pass with a real QR code and the reservation code.
+- **Find a court.** Four court tiles, each with the rate and how many blocks are open today. A tile grows into its booking page, and the page shrinks back into the tile when you leave.
+- **Book in blocks.** Pick a court, a day (drag the day strip or use the arrow) and one or more two-hour blocks. Booking is live: a slot someone else is holding shows as held straight away.
+- **See the court.** A box of court photos under the booking form: tap a photo to zoom, tap again for full screen.
+- **Your pass.** A pending request shows its progress (sent, payment checked, staff approval, pass ready). An approved booking arrives as a box you open to reveal the QR code; "Save pass" downloads the whole pass as an image.
 - **Fair pricing.** Staff get 20% off; board members and facility staff book free. Prices are calculated in the database, never in the browser.
 - **No double bookings.** Postgres enforces it with an exclusion constraint, so two people can never hold the same court at the same time.
 - **Admin desk.** A request queue, an all-courts calendar, a form to block a court for maintenance, and an audit list.
 - **Check-in.** Staff scan the pass QR code, which opens a verify page for the booking.
 
-| Booking | Passes |
+| Booking | Pass |
 |---|---|
-| ![Booking page](docs/verification-2026-11/booking-1440.png) | ![Passes page](docs/verification-2026-11/passes-1440.png) |
+| ![Booking page in the court's color](docs/screenshots-2026-11-24/booking.png) | <img src="docs/screenshots-2026-11-24/pass.png" alt="A saved pass with its QR code" width="360"> |
+
+| Admin desk | Sign in |
+|---|---|
+| ![Admin desk](docs/screenshots-2026-11-24/admin.png) | ![Sign in](docs/screenshots-2026-11-24/login.png) |
 
 On a phone the same pages reflow into a single column with a bottom sheet menu:
 
-<img src="docs/verification-2026-11/booking-390.png" alt="Booking page on a phone" width="260">
+<img src="docs/screenshots-2026-11-24/booking-phone.png" alt="Booking page on a phone" width="260"> <img src="docs/screenshots-2026-11-24/admin-phone.png" alt="Admin desk on a phone" width="260">
+
+The previous interface is kept on the `archive/old-ui` branch (tag `old-ui-2026-11-23`); its screenshots are in `docs/verification-2026-11/`.
 
 ## Design
 
-The site keeps a court-poster look: court blue, marigold and a black ink outline, with Fredoka headlines. Everything around it is quieter, so the booking flow stays easy to read.
+Soft and light, after a pastel dashboard look: a periwinkle-to-mint page, light tiles with 28px corners and no borders, pill buttons, and one near-black accent. The landing keeps its blue "Book Your Court" poster and GSAP intro.
 
-- Cool neutral page surface, with tokens for court blue, marigold and ink in `src/app/globals.css`.
-- Figtree for the interface, Fredoka for display, Space Mono for times, codes and prices.
-- The hero headline drops in one piece. Stickers appear only in the hero.
-- Four real ball photos rest under "Good to know" and can be thrown anywhere on the page. Reduced motion shows a static row. The physics lives in `src/lib/ball-world.ts`.
-- Menus, radio and checkbox groups and the cancel dialog are Base UI; the mobile drawer is Vaul; the live total animates with NumberFlow.
-- A readability test enforces a 14px type floor and 16px paragraphs.
+- One typeface, Plus Jakarta Sans, for every word, the hero headline included.
+- Components and theme are [Astryx](https://www.npmjs.com/package/@astryxdesign/core) (theme `usp` in `themes/usp`, light mode only). Page styles live in `src/app/shop.css`.
+- Each court has a tint (basketball blue, volleyball mint, pickleball butter, football near-black). The booking page, its pass and the form's wave take that tint.
+- Page changes play a blue cover with a spinning ball; forms wave into their busy or done view; buttons, day tiles, slots and rows answer the pointer. Everything rests under reduced motion.
+- Inputs, menus, pagination, the form wave, the photo box, the pass box and the approval steps come from [easyui](https://easyui.site) (copied into `src/components/ui`).
+- A readability test enforces a 14px type floor, 16px paragraphs and no all-caps text.
 
-Design notes and the audit behind them: [docs/REDESIGN.md](docs/REDESIGN.md). Full index: [docs/README.md](docs/README.md).
+Design notes: [DESIGN.md](DESIGN.md) and [docs/README.md](docs/README.md).
 
 ## Tech stack
 
-Next.js 16 (App Router) · Supabase (Auth, Postgres, Row Level Security) · Tailwind CSS v4 · GSAP · Base UI · Vaul · NumberFlow · Playwright · Vitest · pgTAP
+Next.js 16 (App Router) · Supabase (Auth, Postgres, Row Level Security) · Astryx · Tailwind CSS v4 · GSAP · Framer Motion · easyui · Base UI · Vaul · NumberFlow · Playwright · Vitest · pgTAP
 
 ## Getting started
 
@@ -145,4 +154,4 @@ The site ships with defaults. Each is a database value or a small change, not a 
 
 ## Credits
 
-Photos are from Pexels and Unsplash; see `/credits` in the app for photographer names and links. The sticker art is original to this site. The click sparks use Click Spark from [React Bits](https://reactbits.dev).
+Photos are from Pexels and Unsplash; see `/credits` in the app for photographer names and links. The court photos in the booking page are drawn placeholders until the school supplies real ones. UI pieces from [easyui](https://easyui.site); the click sparks use Click Spark from [React Bits](https://reactbits.dev).

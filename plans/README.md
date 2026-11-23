@@ -177,3 +177,9 @@ From a strict maintainability review of the backend (server actions, data layer,
 - **Spell out every role in the SQL price (`else 1` in `create_reservation`):** `user_role` is a closed enum of 4 values and all 4 match `src/lib/pricing.ts` today. Fixing it means re-creating `create_reservation` again. Revisit only when a role is added: the migration adding it must also update the price `case`.
 - **Revoke `create_block` from `authenticated`:** looked like a leftover, but `create_blocks` is not `security definer` and calls `create_block` as the signed-in user, and `supabase/tests/database/02_booking.test.sql:101` calls it directly. Revoking would break blocking. It does the same admin checks, so leaving it exposed is harmless.
 - **`role ?? "student"` in `src/lib/auth/dal.ts`:** a missing profile gets the least privilege. That is the right default, not a hidden bug.
+
+## Redesign 2026-11-22
+
+| Plan | Title | Priority | Effort | Depends on | Status |
+|------|-------|----------|--------|------------|--------|
+| 023 | Pro Shop Wall redesign (whole site, with motion) | P1 | L | — | IN PROGRESS: Phase 1 mockups built in `docs/design/pro-shop-wall/` (serve with the `mockups` launch config), waiting for owner approval |

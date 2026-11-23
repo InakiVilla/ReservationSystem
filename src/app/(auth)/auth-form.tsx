@@ -1,58 +1,76 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useRef, useState } from "react";
 import Link from "next/link";
+import { Eye, EyeOff } from "lucide-react";
+import { Button } from "@astryxdesign/core/Button";
+import { Spinner } from "@astryxdesign/core/Spinner";
+import { LockInput } from "@/components/ui/lock-input";
+import { WaveTransition } from "@/components/ui/wave-transition";
 import { signIn, signUp, type AuthState } from "./actions";
 
+// The hero's blue and gold: sign-in and sign-up wave in the landing colors (booking uses the court's).
+const AUTH_WAVE: [string, string, string] = ["#6a94ea", "#9fb8f6", "#f8c220"];
+
 export default function AuthForm({ mode, next }: { mode: "login" | "signup"; next: string }) {
-  const [state, action, pending] = useActionState<AuthState, FormData>(
-    mode === "login" ? signIn : signUp,
-    {},
-  );
+  const [state, action, pending] = useActionState<AuthState, FormData>(mode === "login" ? signIn : signUp, {});
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const submitRef = useRef<HTMLDivElement>(null);
   const isLogin = mode === "login";
 
   return (
-    <form action={action} className="auth-card">
-      <input type="hidden" name="next" value={next} />
-      {!isLogin && (
-        <label className="auth-field">
-          <span>Full name</span>
-          <input name="fullName" type="text" autoComplete="name" required />
-        </label>
-      )}
-      <label className="auth-field">
-        <span>Email</span>
-        <input name="email" type="email" autoComplete="email" required />
-      </label>
-      <label className="auth-field">
-        <span>Password</span>
-        <input
+    <WaveTransition
+      className="auth-wave"
+      revealed={pending}
+      source={submitRef}
+      palette={AUTH_WAVE}
+      revealedContent={
+        <div className="auth-card auth-card--busy" role="status">
+          <Spinner size="lg" />
+          <p>{isLogin ? "Signing you in" : "Making your account"}</p>
+        </div>
+      }
+    >
+      <form action={action} className="auth-card">
+        <input type="hidden" name="next" value={next} />
+        {!isLogin && (
+          <LockInput label="Full name" name="fullName" autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
+        )}
+        <LockInput label="Email" type="email" name="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+        <LockInput
+          label="Password"
+          type={showPassword ? "text" : "password"}
+          rightIcon={
+            <button type="button" className="reveal" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword}>
+              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+            </button>
+          }
           name="password"
-          type="password"
           autoComplete={isLogin ? "current-password" : "new-password"}
-          minLength={isLogin ? undefined : 8}
+          description={isLogin ? undefined : "At least 8 characters."}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          error={state.error}
           required
         />
-      </label>
-      {state.error && (
-        <p className="auth-message auth-message--error" role="alert">
-          {state.error}
+        {state.notice && (
+          <p className="auth-message" role="status">
+            {state.notice}
+          </p>
+        )}
+        <div ref={submitRef}>
+          <Button variant="primary" size="lg" type="submit" width="100%" label={isLogin ? "Sign in" : "Create account"} isLoading={pending} />
+        </div>
+        <p className="auth-switch">
+          {isLogin ? "New here? " : "Already have an account? "}
+          <Link href={isLogin ? `/signup?next=${encodeURIComponent(next)}` : `/login?next=${encodeURIComponent(next)}`}>
+            {isLogin ? "Create an account" : "Sign in"}
+          </Link>
         </p>
-      )}
-      {state.notice && (
-        <p className="auth-message" role="status">
-          {state.notice}
-        </p>
-      )}
-      <button type="submit" className="ink-button" disabled={pending}>
-        {pending ? "One moment" : isLogin ? "Sign in" : "Create account"}
-      </button>
-      <p className="auth-switch">
-        {isLogin ? "New here? " : "Already have an account? "}
-        <Link href={isLogin ? `/signup?next=${encodeURIComponent(next)}` : `/login?next=${encodeURIComponent(next)}`}>
-          {isLogin ? "Create an account" : "Sign in"}
-        </Link>
-      </p>
-    </form>
+      </form>
+    </WaveTransition>
   );
 }

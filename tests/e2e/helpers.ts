@@ -32,12 +32,13 @@ export const bookingUrl = (facility: string, date: string) => `/booking?facility
 /** Books the first open block (the shared dev DB may hold others), returns its code and time label. */
 export async function bookBlock(page: Page, opts: { facility: string; date: string }) {
   await page.goto(bookingUrl(opts.facility, opts.date))
-  const slot = page.locator('button.slot-choice:not([disabled])').first()
-  const time = (await slot.locator('strong').innerText()).trim()
+  const slot = page.locator('label.slot:not(.is-taken)').first()
+  // The block's start instant; other pages find the same row by it.
+  const time = (await slot.locator('time').getAttribute('datetime'))!
   await slot.click()
   await page.click('button:has-text("Send request")')
-  await page.waitForSelector('.request-success')
-  const code = (await page.locator('.request-success .eyebrow').innerText()).trim()
+  await page.waitForSelector('.sheet--done')
+  const code = (await page.locator('.done-code b').innerText()).trim()
   return { code, time }
 }
 
@@ -48,11 +49,11 @@ export async function cancelAll(browser: Browser, email: string) {
   await login(page, email)
   for (let i = 0; i < 20; i++) {
     await page.goto('/passes')
-    const cancel = page.locator('button:has-text("Cancel request")')
+    const cancel = page.locator('.pass-actions button:has-text("Cancel booking")')
     if ((await cancel.count()) === 0) break
     await cancel.click()
-    await page.getByRole('button', { name: 'Cancel booking' }).click()
-    await expect(page.locator('text=Request cancelled.')).toBeVisible()
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel booking' }).click()
+    await expect(page.getByText('Booking cancelled.')).toBeVisible()
   }
   await context.close()
 }

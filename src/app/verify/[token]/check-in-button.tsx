@@ -3,6 +3,7 @@
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { Button } from "@astryxdesign/core/Button";
 import { checkIn } from "./actions";
 
 export default function CheckInButton({ token }: { token: string }) {
@@ -10,9 +11,12 @@ export default function CheckInButton({ token }: { token: string }) {
   const [pending, startTransition] = useTransition();
 
   return (
-    <button
-      className="ink-button"
-      disabled={pending}
+    <Button
+      variant="primary"
+      size="lg"
+      width="100%"
+      label="Check in"
+      isLoading={pending}
       onClick={() =>
         startTransition(async () => {
           const res = await checkIn(token);
@@ -24,8 +28,6 @@ export default function CheckInButton({ token }: { token: string }) {
           }
         })
       }
-    >
-      {pending ? "Checking in" : "Check in"}
-    </button>
+    />
   );
 }

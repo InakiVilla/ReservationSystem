@@ -1,93 +1,138 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
-import { CalendarDays, CheckCircle2, Download, MapPin, QrCode, ShieldCheck, Ticket } from "lucide-react";
-import Link from "@/components/motion/TransitionLink";
+import { useEffect, useRef, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toPng } from "html-to-image";
 import { toast } from "sonner";
-import { AlertDialog } from "@base-ui/react/alert-dialog";
+import { AlertDialog } from "@astryxdesign/core/AlertDialog";
+import { Button } from "@astryxdesign/core/Button";
 import BrandHeader from "@/components/BrandHeader";
 import Pager from "@/components/Pager";
+import { PackageBox } from "@/components/ui/package-box";
+import { Stepper, type Step } from "@/components/ui/stepper";
+import SiteFooter from "@/components/shop/SiteFooter";
+import seal from "@/assets/web/uspf-seal.png";
+import { useSessionUser } from "@/components/session-provider";
 import { useLiveReservations } from "@/lib/live-reservations";
+import { TZ } from "@/lib/time";
+import type { FacilityGroup } from "@/lib/facility-summary";
 import type { ReservationStatus, ReservationView } from "@/lib/reservation-view";
 import { cancelReservation } from "./actions";
 
 const PAGE_SIZE = 10;
 
-const STATUS_LABEL: Record<ReservationStatus, string> = {
-  pending: "Pending review",
-  approved: "Confirmed",
-  rejected: "Declined",
-  cancelled: "Cancelled",
-  completed: "Checked in",
+const STATUS: Record<ReservationStatus, { label: string; tone: "ok" | "wait" | "off" }> = {
+  pending: { label: "Waiting for staff", tone: "wait" },
+  approved: { label: "Approved", tone: "ok" },
+  completed: { label: "Checked in", tone: "ok" },
+  rejected: { label: "Declined", tone: "off" },
+  cancelled: { label: "Cancelled", tone: "off" },
+};
+const HEADLINE: Record<ReservationStatus, [string, string]> = {
+  pending: ["Request sent", "Staff review requests, usually the same day. Your QR code shows up here once it's approved."],
+  approved: ["You're booked", "Show this at the door. Staff scan the QR code to check you in."],
+  completed: ["Checked in", "Have a good game."],
+  rejected: ["Not approved", "Staff could not approve this request. Pick another block."],
+  cancelled: ["Cancelled", "This block is open for others again."],
+};
+const CUT: Record<FacilityGroup, string> = {
+  basketball: "/balls/basketball-hero.webp",
+  volleyball: "/balls/volleyball-hero.webp",
+  pickleball: "/balls/pickleball-ball-hero.webp",
+  football: "/balls/soccer.webp",
 };
 
-const HISTORY_CLASS: Record<ReservationStatus, string> = {
-  pending: "bg-amber-100 text-amber-900 border border-amber-200",
-  approved: "status-sticker--sage bg-green-100 text-green-800",
-  completed: "status-sticker--sage bg-green-100 text-green-800",
-  rejected: "bg-red-100 text-red-800 border border-red-200",
-  cancelled: "bg-red-100 text-red-800 border border-red-200",
-};
-
-const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
-const DAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
-
-const parts = (iso: string) => {
-  const [y, m, d] = iso.split("-").map(Number);
-  return { day: String(d).padStart(2, "0"), month: MONTHS[m - 1], weekday: DAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()] };
-};
-
-const facilitySummary = (r: ReservationView) => {
+const groupOf = (name: string): FacilityGroup =>
+  /volley/i.test(name) ? "volleyball" : /pickle/i.test(name) ? "pickleball" : /foot|soccer/i.test(name) ? "football" : "basketball";
+const courtName = (r: ReservationView) => {
   const names = [...new Set(r.items.map((i) => i.facilityName))];
   return names.length === 1 ? names[0] : names[0].replace(/ \d+$/, "") + "s";
 };
+const time = new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit", hour12: true });
+const longDay = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" });
+const shortDay = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
+const dayOf = (iso: string, f: Intl.DateTimeFormat) => f.format(new Date(`${iso}T00:00:00Z`));
 
-export default function PassView({
-  upcoming,
-  history,
-  qrImages,
-}: {
-  upcoming: ReservationView[];
-  history: ReservationView[];
-  qrImages: Record<string, string>;
-}) {
+/** Where a pending request stands: sent, payment checked (paid courts), staff approval, pass ready. */
+function approvalSteps(r: ReservationView): { steps: Step[]; current: number } {
+  const paid = r.totalPhp > 0;
+  const steps: Step[] = [
+    { title: "Request sent", description: r.code },
+    ...(paid ? [{ title: "Payment checked", description: "Staff confirm your GCash or desk payment" }] : []),
+    { title: "Staff approval", description: "Usually the same day" },
+    { title: "Pass ready", description: "Your QR code shows up here" },
+  ];
+  const current = paid && r.paymentStatus !== "verified" ? 1 : paid ? 2 : 1;
+  return { steps, current };
+}
+
+export default function PassView({ upcoming, history, qrImages }: { upcoming: ReservationView[]; history: ReservationView[]; qrImages: Record<string, string> }) {
   const router = useRouter();
+  const user = useSessionUser();
   const [pending, startTransition] = useTransition();
   const [activeId, setActiveId] = useState(upcoming[0]?.id);
   const [page, setPage] = useState(1);
+  const [confirming, setConfirming] = useState(false);
   const passRef = useRef<HTMLElement>(null);
+  // The QR arrives in a box the visitor opens once; an opened pass stays open on later visits.
+  const [opened, setOpened] = useState<Record<string, boolean>>({});
+  const [capturing, setCapturing] = useState(false);
+  useEffect(() => {
+    try {
+      // Read after mount: the server render has no storage, so reading it during render would mismatch hydration.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setOpened(JSON.parse(localStorage.getItem("usp-opened-passes") ?? "{}"));
+    } catch {}
+  }, []);
+  const openBox = (id: string, open: boolean) =>
+    setOpened((prev) => {
+      const next = { ...prev, [id]: open };
+      try {
+        localStorage.setItem("usp-opened-passes", JSON.stringify(next));
+      } catch {}
+      return next;
+    });
 
   useLiveReservations(({ row }) => {
     const before = upcoming.find((r) => r.id === row.id);
-    if (before?.status === "pending" && row.status === "approved") toast.success(`${row.code} is confirmed. Your QR pass is ready.`);
+    if (before?.status === "pending" && row.status === "approved") toast.success(`${row.code} is approved. Your QR pass is ready.`);
     router.refresh();
   });
 
   const active = upcoming.find((r) => r.id === activeId) ?? upcoming[0];
-  const totalPages = Math.max(1, Math.ceil(history.length / PAGE_SIZE));
-  const historyPage = history.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const all = [...upcoming, ...history];
+  const totalPages = Math.max(1, Math.ceil(all.length / PAGE_SIZE));
+  const rows = all.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   const savePass = async () => {
     if (!passRef.current || !active) return;
+    // The 3D box does not survive an image export, so the saved pass swaps it for a flat QR plate.
+    setCapturing(true);
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     try {
-      const url = await toPng(passRef.current, { pixelRatio: 2, backgroundColor: "#f5f7fa" });
+      const node = passRef.current!;
+      const { width, height } = node.getBoundingClientRect();
+      // Exact size and no outer margin, or the export crops the bottom and paints the margin black.
+      const url = await toPng(node, { pixelRatio: 2, width, height, style: { margin: "0" } });
       const a = document.createElement("a");
       a.href = url;
       a.download = `${active.code}.png`;
       a.click();
     } catch {
       toast.error("Could not save the image. Try again.");
+    } finally {
+      setCapturing(false);
     }
   };
 
-  const confirmCancel = () => {
+  const cancel = () => {
     if (!active) return;
     startTransition(async () => {
       const res = await cancelReservation(active.id);
+      setConfirming(false);
       if (res.ok) {
-        toast("Request cancelled.");
+        toast("Booking cancelled. The block is open for others again.");
         router.refresh();
       } else {
         toast.error(res.error ?? "Something went wrong. Try again.");
@@ -95,179 +140,139 @@ export default function PassView({
     });
   };
 
+  const first = active?.items[0];
+  const group = first ? groupOf(first.facilityName) : null;
+
   return (
-    <div className="app-shell app-shell--cream">
+    <div className="shop-page bookings-page">
       <BrandHeader />
-      <main className="passes-page">
-        <div className="page-heading" data-reveal>
-          <div>
-            <p className="eyebrow"><CheckCircle2 size={15} fill="currentColor" /> My bookings</p>
-            <h1>Ready when<br /><span>the whistle blows.</span></h1>
-          </div>
-          <p>Keep your confirmed passes close. Show your code at the facility desk when you arrive.</p>
+      <main className="mine wrap">
+        <div className="section-head" data-reveal>
+          <h1 className="display">My bookings</h1>
         </div>
 
-        {!active ? (
-          <section className="mb-10">
-            <div className="auth-card">
-              <h2 className="font-bold text-xl">No bookings yet</h2>
-              <p className="text-base text-gray-600">Pick a court and send your first request.</p>
-              <Link href="/booking" className="ink-button">Reserve a court</Link>
-            </div>
+        {!active || !first || !group ? (
+          <section className="mine-empty" aria-labelledby="none-title">
+            <h2 id="none-title" className="display">No upcoming bookings</h2>
+            <p>Pick a court and send your first request. Your pass shows up here.</p>
+            <Button variant="primary" size="lg" label="Find a court" href="/#courts" as={Link} />
           </section>
         ) : (
-          <>
-            <section className="mb-10">
-              <div className="border-t-0.1 border-gray-200 pt-3 mb-4">
-                <p className="font-bold text-base text-gray-600">Upcoming reservations</p>
-              </div>
-              <div className="flex gap-4 overflow-x-auto pb-2 hide-scrollbar snap-x pt-1">
-                {upcoming.map((booking) => {
-                  const p = parts(booking.bookingDate);
-                  return (
-                    <button
-                      key={booking.id}
-                      onClick={() => setActiveId(booking.id)}
-                      className={`snap-start shrink-0 flex items-center gap-4 p-4 pr-10 rounded-xl border-2 text-left transition-all w-[calc(33%-11px)] min-w-[260px] ${
-                        active.id === booking.id
-                          ? "border-black bg-white shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] translate-y-[-2px]"
-                          : "border-gray-200 bg-gray-50 hover:border-gray-400 hover:bg-white"
-                      }`}
-                    >
-                      <div className={`p-3 rounded-full shrink-0 ${active.id === booking.id ? "bg-amber-400" : "bg-gray-200"}`}>
-                        <Ticket size={20} className={active.id === booking.id ? "text-black" : "text-gray-500"} />
-                      </div>
-                      <div>
-                        <p className="font-mono-space text-sm font-bold text-gray-500 mb-1">{p.weekday}, {p.month} {p.day}</p>
-                        <strong className="text-base leading-tight block mb-1">{facilitySummary(booking)}</strong>
-                        <p className="text-base text-gray-600 line-clamp-1">{booking.items.map((i) => i.label).join(", ")}</p>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-
-            <section className="passes-layout" ref={passRef}>
-              <div className="pass-card">
-                <div className="pass-card__top">
-                  <div>
-                    <p>USP RESERVATION PASS</p>
-                    <h2 className={facilitySummary(active).length > 20 ? "text-3xl" : facilitySummary(active).length > 15 ? "text-4xl" : "text-5xl"}>
-                      {facilitySummary(active)}
-                    </h2>
+          <section className="mine-pass" aria-labelledby="pass-state">
+            <div className="pass-intro">
+              <h2 id="pass-state" className="display">{HEADLINE[active.status][0]}</h2>
+              <p>{HEADLINE[active.status][1]}</p>
+            </div>
+            <article className="pass" data-court={group} data-status={active.status} ref={passRef} aria-label={`Court pass ${active.code}`}>
+              <p className="pass__top">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={seal.src} alt="" />
+                USP Reservations
+              </p>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className="pass__cut" src={CUT[group]} alt="" />
+              <h3 className="display">{courtName(active)}</h3>
+              <p className="pass__when">
+                <strong>{time.format(new Date(first.start))}</strong>
+                <span>
+                  to {time.format(new Date(active.items[active.items.length - 1].end))} · {dayOf(active.bookingDate, longDay)}
+                </span>
+              </p>
+              <dl className="pass__facts">
+                <div><dt>Place</dt><dd>{first.location}</dd></div>
+                {user && <div><dt>Booked by</dt><dd>{user.fullName}</dd></div>}
+                <div><dt>Booking</dt><dd>{active.code}</dd></div>
+                {active.items.length > 1 && <div><dt>Blocks</dt><dd>{active.items.map((i) => i.label).join(", ")}</dd></div>}
+              </dl>
+              {active.status === "approved" && qrImages[active.id] ? (
+                capturing ? (
+                  <div className="plate">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={qrImages[active.id]} alt="" />
+                    <p><strong>Scan at the door</strong>{active.code} · bring your school ID.</p>
                   </div>
-                  <span className="status-sticker !w-[110px] !h-[110px] !rounded-full !flex !flex-col !justify-center !items-center !leading-[1.1] !text-center !text-sm !font-bold !p-0 shrink-0">
-                    {STATUS_LABEL[active.status].split(" ").map((word, idx) => (
-                      <span key={idx} className="block">{word}</span>
-                    ))}
-                  </span>
-                </div>
-
-                <div className="pass-card__details !flex !flex-col !gap-5 !mt-2">
-                  <div className="grid grid-cols-[160px_1fr] gap-x-4">
-                    <div>
-                      <CalendarDays size={17} />
-                      <span><small>Date</small><strong>{parts(active.bookingDate).weekday}, {parts(active.bookingDate).month} {parts(active.bookingDate).day}</strong></span>
-                    </div>
-                    <div>
-                      <MapPin size={17} />
-                      <span><small>Location</small><strong>{active.items[0]?.location}</strong></span>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col gap-4 pt-4 border-t border-dashed border-white/30">
-                    {active.items.map((item, idx) => (
-                      <div key={idx} className="grid grid-cols-[85px_1fr] gap-x-5 items-center">
-                        <span className="font-mono-space text-sm font-bold bg-white/20 text-white px-2 py-1.5 rounded text-center block">
-                          {item.facilityName.replace(/^Pickleball /, "").replace(" Court", "")}
-                        </span>
-                        <strong className="leading-snug block text-sm">{item.label}</strong>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="pass-card__footer !grid !grid-cols-3 !items-end text-center !mt-auto">
-                  <span className="text-left pb-1">Reservation ID</span>
-                  <strong className="pb-1">{active.code}</strong>
-                  <div className="font-black text-2xl leading-[0.85] tracking-tighter text-gray-900 text-right -rotate-3">
-                    USP<br />PLAY
-                  </div>
-                </div>
-              </div>
-
-              <aside className="qr-card">
-                <div className="qr-card__heading">
-                  <div><p className="eyebrow">Your entry code</p><h2>Scan at check-in.</h2></div>
-                  <QrCode size={27} />
-                </div>
-                {qrImages[active.id] ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img className="qr-svg" src={qrImages[active.id]} alt={`QR code for ${active.code}`} />
                 ) : (
-                  <p className="qr-caption">Your code appears once staff approve this request.</p>
-                )}
-                <p className="qr-caption"><ShieldCheck size={16} /> Present a valid school ID with your pass.</p>
-                {/* A pending pass has no QR yet, so there is nothing worth saving. */}
-                {active.status === "approved" && (
-                  <button className="ghost-button ghost-button--full" onClick={savePass}><Download size={16} /> Save pass image</button>
-                )}
-                {(active.status === "pending" || active.status === "approved") && (
-                  <AlertDialog.Root>
-                    <AlertDialog.Trigger className="text-action text-sm font-bold underline" disabled={pending}>
-                      Cancel request
-                    </AlertDialog.Trigger>
-                    <AlertDialog.Portal>
-                      <AlertDialog.Backdrop className="confirm-dialog__backdrop" />
-                      <AlertDialog.Popup className="confirm-dialog">
-                        <AlertDialog.Title>Cancel {active.code}</AlertDialog.Title>
-                        <AlertDialog.Description>The time will be freed for others.</AlertDialog.Description>
-                        <div className="confirm-dialog__actions">
-                          <AlertDialog.Close className="ghost-button">Keep it</AlertDialog.Close>
-                          <AlertDialog.Close className="ink-button" onClick={confirmCancel}>
-                            Cancel booking
-                          </AlertDialog.Close>
-                        </div>
-                      </AlertDialog.Popup>
-                    </AlertDialog.Portal>
-                  </AlertDialog.Root>
-                )}
-              </aside>
-            </section>
-          </>
+                <div className="plate plate--box">
+                  <PackageBox
+                    open={!!opened[active.id]}
+                    onOpenChange={(o) => openBox(active.id, o)}
+                    maxWidth={340}
+                    reserveSpace
+                    openLabel="Open your pass"
+                    closeLabel="Put it back"
+                    paperClassName="pass-paper"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={qrImages[active.id]} alt={`QR code for booking ${active.code}`} />
+                    <p><strong>Scan at the door</strong>{active.code} · bring your school ID.</p>
+                  </PackageBox>
+                </div>
+                )
+              ) : active.status === "pending" ? (
+                <div className="plate plate--steps">
+                  <Stepper orientation="vertical" {...approvalSteps(active)} />
+                </div>
+              ) : null}
+            </article>
+            <div className="pass-actions">
+              {active.status === "approved" && (
+                <Button variant="primary" size="lg" label="Save pass" onClick={savePass} />
+              )}
+              {(active.status === "pending" || active.status === "approved") && (
+                <Button variant="ghost" size="lg" label="Cancel booking" isDisabled={pending} onClick={() => setConfirming(true)} />
+              )}
+            </div>
+            <AlertDialog
+              isOpen={confirming}
+              onOpenChange={setConfirming}
+              title={`Cancel ${active.code}?`}
+              description="The block opens for others again. You can't undo this."
+              actionLabel="Cancel booking"
+              cancelLabel="Keep it"
+              onAction={cancel}
+              isActionLoading={pending}
+            />
+          </section>
         )}
 
-        <section className="booking-history mt-16 mb-24">
-          <div className="history-heading">
-            <div><p className="eyebrow">Booking history</p><h2>On your schedule.</h2></div>
-            <Link href="/booking" className="text-action text-blue-600 font-bold hover:underline">Reserve another court →</Link>
-          </div>
-
-          {history.length === 0 ? (
-            <p className="filter-empty">Past bookings show up here.</p>
+        <section className="mine-all" aria-labelledby="all-title">
+          <h2 id="all-title" className="display">All bookings</h2>
+          {all.length === 0 ? (
+            <p className="empty-note">Bookings you make show up here.</p>
           ) : (
-            <div className="flex flex-col gap-3 mt-4">
-              {historyPage.map((item) => {
-                const p = parts(item.bookingDate);
+            <ul className="rows">
+              {rows.map((r) => {
+                const g = groupOf(r.items[0]?.facilityName ?? "");
+                const selectable = upcoming.some((u) => u.id === r.id);
                 return (
-                  <div key={item.id} className="history-row !m-0">
-                    <span className="date-block"><strong>{p.day}</strong><small>{p.month}</small></span>
-                    <div>
-                      <strong>{facilitySummary(item)}</strong>
-                      <p>{item.items[0]?.location} · {item.items.map((i) => i.label).join(", ")}</p>
-                    </div>
-                    <span className={`status-sticker ${HISTORY_CLASS[item.status]}`}>{STATUS_LABEL[item.status]}</span>
-                    <span className="history-id">{item.code}</span>
-                  </div>
+                  <li key={r.id} className="row" aria-current={r.id === active?.id ? "true" : undefined}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={CUT[g]} alt="" />
+                    <div><b>{courtName(r)}</b><span>{r.code}</span></div>
+                    <div><b>{dayOf(r.bookingDate, shortDay)}</b><span>{r.items.map((i) => i.label).join(", ")}</span></div>
+                    <span className={`status status--${STATUS[r.status].tone}`}>{STATUS[r.status].label}</span>
+                    {selectable && r.id !== active?.id ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        label={r.status === "approved" ? "Pass" : "View"}
+                        onClick={() => {
+                          setActiveId(r.id);
+                          window.scrollTo({ top: 0, behavior: "smooth" });
+                        }}
+                      />
+                    ) : (
+                      <span aria-hidden="true" />
+                    )}
+                  </li>
                 );
               })}
-            </div>
+            </ul>
           )}
-
           <Pager page={page} totalPages={totalPages} onPage={setPage} />
         </section>
       </main>
+      <SiteFooter />
     </div>
   );
 }

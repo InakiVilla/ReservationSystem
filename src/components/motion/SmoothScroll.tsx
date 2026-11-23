@@ -31,7 +31,7 @@ export default function SmoothScroll({ children }: { children: ReactNode }) {
         wheelMultiplier: 0.9,
         smoothWheel: true,
         respectReducedMotion: true,
-        anchors: { offset: 92 },
+        anchors: { offset: -68 },
       }}
     >
       <ScrollTriggerSync />

@@ -147,3 +147,14 @@ vite.config.ts.timestamp-*
 
 test-results/
 playwright-report/
+
+# Design-run logs, tool state and generated theme previews (rebuilt by `astryx experimental theme editor show`)
+cook/
+.impeccable/
+.claude/
+.taste-skill/
+themes/*/*.png
+themes/*/*.html
+
+# Old mockup explorations: kept local (some hold school photos that need permission to publish)
+docs/design/

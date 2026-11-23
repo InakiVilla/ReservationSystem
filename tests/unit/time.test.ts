@@ -9,7 +9,7 @@ describe('manila time', () => {
   test('bookingDates returns 14 days starting today', () => {
     const d = bookingDates(new Date('2026-11-21T02:00:00Z'))
     expect(d).toHaveLength(14)
-    expect(d[0]).toMatchObject({ iso: '2026-11-21', day: 'SAT', isWeekend: true, isToday: true })
-    expect(d[2]).toMatchObject({ iso: '2026-11-23', day: 'MON', isWeekend: false })
+    expect(d[0]).toMatchObject({ iso: '2026-11-21', day: 'Sat', isWeekend: true, isToday: true })
+    expect(d[2]).toMatchObject({ iso: '2026-11-23', day: 'Mon', isWeekend: false })
   })
 })

@@ -3,16 +3,16 @@ export const TZ = 'Asia/Manila'
 export type BookingDate = {
   iso: string
   weekday: number // 0 = Sunday
-  day: string // 'MON'
+  day: string // 'Mon'
   date: string // '23'
-  month: string // 'NOV'
+  month: string // 'Nov'
   year: number
   isWeekend: boolean
   isToday: boolean
 }
 
-const DAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT']
-const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 const dateFormat = new Intl.DateTimeFormat('en-CA', {
   timeZone: TZ,

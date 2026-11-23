@@ -1,27 +1,21 @@
+import "./globals.css"; // first: declares the cascade-layer order (Astryx docs)
+import "./shop.css"; // Pro Shop Wall world, unlayered so it wins over the old rules
 import type { Metadata } from "next";
-import { Fredoka, Figtree, Space_Mono } from "next/font/google";
+import { Theme } from "@astryxdesign/core/theme";
+import { themes, defaultThemeSlug, themeModes } from "@/astryx-themes";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import PageTransition from "@/components/motion/PageTransition";
 import SmoothScroll from "@/components/motion/SmoothScroll";
 import { Toaster } from "@/components/ui/sonner";
 import { SessionProvider } from "@/components/session-provider";
 import { getUser } from "@/lib/auth/dal";
-import "./globals.css";
 
-const fredoka = Fredoka({
-  variable: "--font-fredoka",
-  subsets: ["latin"],
-});
-
-const figtree = Figtree({
+// One family for every word on the site, hero headline included.
+const jakarta = Plus_Jakarta_Sans({
   variable: "--font-ui",
-  subsets: ["latin"],
-});
-
-const spaceMono = Space_Mono({
-  variable: "--font-mono-space",
-  weight: ["400", "700"],
-  subsets: ["latin"],
+  subsets: ["latin", "latin-ext"],
+  weight: ["400", "500", "600", "700", "800"],
 });
 
 export const metadata: Metadata = {
@@ -36,9 +30,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${fredoka.variable} ${figtree.variable} ${spaceMono.variable} antialiased`}
+      className={`${jakarta.variable} antialiased`}
     >
       <body>
+        <Theme theme={themes[defaultThemeSlug]} mode={themeModes[defaultThemeSlug] ?? "light"}>
         <SessionProvider user={user}>
           <ErrorBoundary>
             <SmoothScroll>
@@ -47,6 +42,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           </ErrorBoundary>
           <Toaster />
         </SessionProvider>
+        </Theme>
       </body>
     </html>
   );

@@ -34,7 +34,7 @@ test.describe('sign out from the menu', () => {
     await page.goto('/')
     await page.getByRole('button', { name: 'Alex' }).click()
     await page.getByRole('menuitem', { name: 'Sign out' }).click()
-    await expect(page).toHaveURL('http://localhost:3000/')
+    await expect(page).toHaveURL('/')
     await expect(page.getByRole('link', { name: 'Sign in' }).first()).toBeVisible()
     await expect(page.getByRole('button', { name: 'Alex' })).toHaveCount(0)
   })
@@ -49,7 +49,7 @@ test.describe('mobile menu (phone)', () => {
     await open.click()
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
-    for (const name of ['Find a court', 'My bookings', 'Sign in', 'Reserve now']) {
+    for (const name of ['Courts', 'My bookings', 'Sign in']) {
       await expect(dialog.getByRole('link', { name })).toBeVisible()
     }
     await page.keyboard.press('Escape')
@@ -57,7 +57,7 @@ test.describe('mobile menu (phone)', () => {
     await expect(open).toBeFocused()
 
     await open.click()
-    await dialog.getByRole('link', { name: 'Find a court' }).click()
+    await dialog.getByRole('link', { name: 'Courts' }).click()
     await expect(dialog).toBeHidden()
   })
 })

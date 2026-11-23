@@ -16,48 +16,46 @@ test('a student books a block, then another student sees it held', async ({ page
 
   const { code, time } = await bookBlock(page, { facility: 'basketball', date })
   expect(code).toMatch(/USP-\d{4}-\d{3}/)
-  await expect(page.locator('.request-success')).toContainText('Total due')
-  await expect(page.locator('.request-success')).toContainText('₱180.00')
+  await expect(page.locator('.sheet--done')).toContainText('Request sent')
+  await expect(page.locator('.sheet--done')).toContainText('₱180.00')
 
   await page.goto('/passes')
-  await expect(page.locator('.pass-card__top')).toContainText(/pending/i)
-  await expect(page.locator('.pass-card__top')).toContainText(/review/i)
+  await expect(page.locator('.pass-intro')).toContainText('Request sent')
+  await expect(page.locator('.pass-intro')).toContainText(/review/i)
 
   const other = await browser.newContext()
   const otherPage = await other.newPage()
   await login(otherPage, USERS.student2)
   await otherPage.goto(bookingUrl('basketball', date))
-  const slot = otherPage.locator(`button.slot-choice:has-text("${time}")`)
-  await expect(slot).toBeDisabled()
-  await expect(slot).toContainText('Held')
+  const slot = otherPage.locator(`label.slot:has(time[datetime="${time}"])`)
+  await expect(slot.locator('input')).toBeDisabled()
+  await expect(slot).toContainText('On hold')
   await other.close()
 })
 
 test('the time list sits right under the dates', async ({ page }) => {
   await login(page, USERS.student)
   await page.goto(bookingUrl('basketball', nextWeekday()))
-  const dates = await page.locator('.date-row').boundingBox()
-  const heading = await page.getByRole('heading', { name: 'Choose a time' }).boundingBox()
-  // With the bug, the wrapper around .date-row stretched to ~1000px, so this gap was ~750px
-  // whatever the number of slots. Fixed, it is the divider plus margins (~100px).
+  const dates = await page.locator('.days').boundingBox()
+  const heading = await page.getByRole('heading', { name: 'Pick a time' }).boundingBox()
+  // Once, a stretched wrapper put ~750px between them whatever the number of slots.
   expect(heading!.y - (dates!.y + dates!.height)).toBeLessThan(160)
 })
 
-test('the booking page has one headline, photo thumbnails and plain counts', async ({ page }) => {
+test('the booking page has one headline, no stickers and plain counts', async ({ page }) => {
   await login(page, USERS.student)
   await page.goto(bookingUrl('pickleball', nextWeekday()))
   await expect(page.locator('h1')).toHaveCount(1)
-  await expect(page.locator('h1')).toHaveText(/^Make your\s*next move$/)
-  await expect(page.locator('.booking-aside h2')).toHaveCount(0)
+  await expect(page.locator('h1')).toHaveText('Pickleball')
 
   const srcs = await page.locator('img').evaluateAll((els) => els.map((e) => decodeURIComponent((e as HTMLImageElement).src)))
   expect(srcs.filter((s) => s.includes('sticker'))).toEqual([])
 
-  const slots = page.locator('button.slot-choice:not([disabled])')
+  const slots = page.locator('label.slot:not(.is-taken)')
   await slots.nth(0).click()
-  await expect(page.locator('.request-bar')).toContainText('1 block')
+  await expect(page.locator('.send')).toContainText('Free')
   if ((await slots.count()) > 1) {
     await slots.nth(1).click()
-    await expect(page.locator('.request-bar')).toContainText('2 blocks')
+    await expect(page.locator('.send')).toContainText('2 blocks')
   }
 })

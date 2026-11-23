@@ -15,16 +15,17 @@ test('cancelling asks in a dialog, Escape keeps the booking, confirming cancels 
   const { code } = await bookBlock(page, { facility: 'basketball', date: nextWeekday() })
 
   await page.goto('/passes')
-  await page.getByRole('button', { name: 'Cancel request' }).click()
+  const trigger = page.locator('.pass-actions').getByRole('button', { name: 'Cancel booking' })
+  await trigger.click()
   const dialog = page.getByRole('alertdialog')
   await expect(dialog).toBeVisible()
   await expect(dialog).toContainText(code)
 
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()
-  await expect(page.getByRole('button', { name: 'Cancel request' })).toBeVisible()
+  await expect(trigger).toBeVisible()
 
-  await page.getByRole('button', { name: 'Cancel request' }).click()
-  await page.getByRole('button', { name: 'Cancel booking' }).click()
-  await expect(page.locator('text=Request cancelled.')).toBeVisible()
+  await trigger.click()
+  await dialog.getByRole('button', { name: 'Cancel booking' }).click()
+  await expect(page.getByText('Booking cancelled.')).toBeVisible()
 })

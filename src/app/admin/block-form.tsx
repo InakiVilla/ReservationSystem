@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import type { AvailabilityRow, FacilityRow } from "@/lib/facility-summary";
 import { timeRangeLabel } from "@/lib/format";
+import { OriginDropdown } from "@/components/ui/origin-dropdown";
+import { LockInput } from "@/components/ui/lock-input";
 import { createBlock } from "./actions";
 
 export default function BlockForm({
@@ -52,19 +54,18 @@ export default function BlockForm({
     <section id="block" className="request-table-wrap">
       <div className="table-heading">
         <div>
-          <p className="eyebrow">MAINTENANCE</p>
           <h3>Block a court</h3>
         </div>
       </div>
       <div className="auth-card block-form">
-        <label className="auth-field">
+        <div className="auth-field">
           <span>Facility</span>
-          <select value={facilityId} onChange={(e) => { setFacilityId(e.target.value); setPicks([]); }}>
-            {bookable.map((f) => (
-              <option key={f.id} value={f.id}>{f.name}</option>
-            ))}
-          </select>
-        </label>
+          <OriginDropdown
+            className="pick-menu"
+            trigger={<span>{bookable.find((f) => f.id === facilityId)?.name ?? "Pick a facility"}</span>}
+            items={bookable.map((f) => ({ id: f.id, label: f.name, onSelect: () => { setFacilityId(f.id); setPicks([]); } }))}
+          />
+        </div>
         <fieldset className="auth-field">
           <span>Blocks on {dateIso}</span>
           {openBlocks.length === 0 && <p className="filter-empty">No open blocks to close on this date.</p>}
@@ -75,10 +76,7 @@ export default function BlockForm({
             </label>
           ))}
         </fieldset>
-        <label className="auth-field">
-          <span>Reason</span>
-          <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={120} placeholder="Resurfacing" />
-        </label>
+        <LockInput label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={120} placeholder="Resurfacing" />
         <button className="ink-button" disabled={pending || picks.length === 0} onClick={submit}>
           {pending ? "Blocking" : "Block court"}
         </button>

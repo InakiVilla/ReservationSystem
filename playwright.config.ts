@@ -11,9 +11,9 @@ export default defineConfig({
   fullyParallel: false,
   timeout: 90_000,
   webServer: {
-    command: 'npm run dev',
-    url: 'http://localhost:3000',
+    command: 'npm run dev -- -p 3001', // this worktree is the new UI; the old UI keeps :3000
+    url: 'http://localhost:3001',
     reuseExistingServer: true,
   },
-  use: { baseURL: 'http://localhost:3000' },
+  use: { baseURL: 'http://localhost:3001' },
 })
