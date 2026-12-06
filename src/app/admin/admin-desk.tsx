@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState, useTransition } from "react";
-import { CalendarDays, Check, ClipboardCheck, Clock3, Search, X } from "lucide-react";
+import { Ban, CalendarDays, Check, ClipboardCheck, Clock3, Search, X } from "lucide-react";
+import { AlertDialog } from "@astryxdesign/core/AlertDialog";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import BrandHeader from "@/components/BrandHeader";
@@ -16,7 +17,7 @@ import BlockForm from "./block-form";
 import CourtsCalendar from "./courts-calendar";
 import Pager from "@/components/Pager";
 import { ping, useLiveReservations } from "@/lib/live-reservations";
-import { decideReservation, setPaymentVerified } from "./actions";
+import { adminCancelReservation, decideReservation, setPaymentVerified } from "./actions";
 
 const NAV = [
   { id: "overview", label: "Overview", Icon: ClipboardCheck },
@@ -144,6 +145,13 @@ export default function AdminDesk({
     run(() => decideReservation(r.id, "rejected", note), `Rejected ${r.code}.`);
   };
 
+  const [cancelling, setCancelling] = useState<QueueItem | null>(null);
+  const confirmCancel = () => {
+    if (!cancelling) return;
+    const r = cancelling;
+    run(() => adminCancelReservation(r.id), `Cancelled ${r.code}. The block is open again.`, () => setCancelling(null));
+  };
+
   const pickRequest = (code: string) => {
     setFilter("All");
     setQuery("");
@@ -238,12 +246,29 @@ export default function AdminDesk({
                         <button className="reject-action" disabled={pending} onClick={() => reject(r)} aria-label={`Reject ${r.code}`}><X size={17} /></button>
                       </>
                     )}
+                    {r.status === "approved" && (
+                      <button className="reject-action" disabled={pending} onClick={() => setCancelling(r)} aria-label={`Cancel ${r.code}`} title="Cancel booking"><Ban size={17} /></button>
+                    )}
                   </div>
                 </div>
               ))}
               {visible.length === 0 && <p className="filter-empty">No {filter.toLowerCase()} reservations match this view.</p>}
             </div>
             <Pager page={currentPage} totalPages={totalPages} onPage={setPage} />
+            <AlertDialog
+              isOpen={!!cancelling}
+              onOpenChange={(open) => !open && setCancelling(null)}
+              title={`Cancel ${cancelling?.code ?? "booking"}?`}
+              description={
+                cancelling && cancelling.paymentStatus === "verified"
+                  ? `The block opens for others again. ${cancelling.userName || "The requester"} already paid ${formatPhp(cancelling.totalPhp)}; refund them yourself. You can't undo this.`
+                  : "The block opens for others again. You can't undo this."
+              }
+              actionLabel="Cancel booking"
+              cancelLabel="Keep it"
+              onAction={confirmCancel}
+              isActionLoading={pending}
+            />
           </section>
 
           <CourtsCalendar grid={grid} dates={dates} dateIso={dateIso} onDateChange={changeDate} onPickRequest={pickRequest} onPickOpen={pickOpen} />

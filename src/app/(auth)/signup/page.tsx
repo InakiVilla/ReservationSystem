@@ -3,6 +3,8 @@ import SiteFooter from "@/components/shop/SiteFooter";
 import AuthForm from "../auth-form";
 import { safeNext } from "@/lib/auth/validate";
 
+export const metadata = { title: "Create an account", description: "Sign up with your school email to book USP sports courts." };
+
 export default async function SignupPage({ searchParams }: PageProps<"/signup">) {
   const params = await searchParams;
   const next = safeNext(typeof params.next === "string" ? params.next : null);
@@ -19,7 +21,7 @@ export default async function SignupPage({ searchParams }: PageProps<"/signup">)
           </div>
           <p>Make an account with your school email to request a court.</p>
         </div>
-        <AuthForm mode="signup" next={next} />
+        <AuthForm mode="signup" next={next} allowedDomain={process.env.ALLOWED_EMAIL_DOMAIN} />
       </main>
       <SiteFooter />
     </div>

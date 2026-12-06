@@ -31,6 +31,24 @@ export async function decideReservation(
   return { ok: true };
 }
 
+/** Staff cancel an approved booking; the database allows admins and frees the block. */
+export async function adminCancelReservation(id: string): Promise<ActionResult> {
+  const supabase = await createClient();
+  if (!(await signedIn(supabase))) return SIGN_IN;
+  const { error } = await supabase.rpc("cancel_reservation", { p_id: id });
+  if (error) {
+    return {
+      ok: false,
+      error: friendlyError(error, {
+        PAST: "That booking has already started, so it can't be cancelled.",
+        BAD_STATE: "This booking can no longer be cancelled.",
+      }),
+    };
+  }
+  refresh();
+  return { ok: true };
+}
+
 /** paid = true marks it verified; false undoes a mistaken verify. */
 export async function setPaymentVerified(id: string, paid: boolean): Promise<ActionResult> {
   const supabase = await createClient();

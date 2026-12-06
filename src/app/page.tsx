@@ -2,6 +2,8 @@ import { getAvailability, listFacilities, summarizeForCards } from "@/lib/data/f
 import { manilaToday } from "@/lib/time";
 import HomeView from "./home-view";
 
+export const metadata = { title: { absolute: "USP Reservations — Book a campus court" }, description: "See which basketball, volleyball and pickleball courts are open today at USP and request a block in a minute." };
+
 export default async function Home() {
   const [facilities, availability] = await Promise.all([
     listFacilities(),

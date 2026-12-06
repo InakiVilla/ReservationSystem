@@ -6,6 +6,8 @@ import { buildCalendarGrid } from "@/lib/calendar-grid";
 import { bookingDates } from "@/lib/time";
 import AdminDesk from "./admin-desk";
 
+export const metadata = { title: "Facility desk", robots: { index: false } };
+
 export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   await requireAdmin();
   const params = await searchParams;

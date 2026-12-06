@@ -4,6 +4,8 @@ import { getByToken } from "@/lib/data/reservations";
 import { TZ } from "@/lib/time";
 import CheckInButton from "./check-in-button";
 
+export const metadata = { title: "Check pass", robots: { index: false } };
+
 const CUT: Record<string, string> = {
   basketball: "/balls/basketball-hero.webp",
   volleyball: "/balls/volleyball-hero.webp",

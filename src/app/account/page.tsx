@@ -4,6 +4,8 @@ import SiteFooter from "@/components/shop/SiteFooter";
 import { requireUser } from "@/lib/auth/dal";
 import { signOut } from "@/app/(auth)/actions";
 
+export const metadata = { title: "Your account", robots: { index: false } };
+
 const roleLabel = { student: "Student", staff: "Staff", board: "Board", admin: "Facility desk" } as const;
 
 export default async function AccountPage() {

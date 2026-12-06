@@ -8,11 +8,12 @@ import { Spinner } from "@astryxdesign/core/Spinner";
 import { LockInput } from "@/components/ui/lock-input";
 import { WaveTransition } from "@/components/ui/wave-transition";
 import { signIn, signUp, type AuthState } from "./actions";
+import { checkEmail, checkName, checkPassword } from "@/lib/auth/validate";
 
 // The hero's blue and gold: sign-in and sign-up wave in the landing colors (booking uses the court's).
 const AUTH_WAVE: [string, string, string] = ["#6a94ea", "#9fb8f6", "#f8c220"];
 
-export default function AuthForm({ mode, next }: { mode: "login" | "signup"; next: string }) {
+export default function AuthForm({ mode, next, allowedDomain }: { mode: "login" | "signup"; next: string; allowedDomain?: string }) {
   const [state, action, pending] = useActionState<AuthState, FormData>(mode === "login" ? signIn : signUp, {});
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -20,6 +21,13 @@ export default function AuthForm({ mode, next }: { mode: "login" | "signup"; nex
   const [showPassword, setShowPassword] = useState(false);
   const submitRef = useRef<HTMLDivElement>(null);
   const isLogin = mode === "login";
+  // A field shows its problem once the person leaves it, then updates live as they fix it.
+  const [touched, setTouched] = useState({ fullName: false, email: false, password: false });
+  const touch = (field: keyof typeof touched) => () => setTouched((t) => ({ ...t, [field]: true }));
+  const nameError = touched.fullName ? checkName(fullName) : null;
+  const emailError = touched.email ? checkEmail(email, isLogin ? undefined : allowedDomain) : null;
+  // Sign-in only needs a password; the length rule is for new accounts.
+  const passwordError = touched.password && !isLogin ? checkPassword(password) : null;
 
   return (
     <WaveTransition
@@ -37,9 +45,9 @@ export default function AuthForm({ mode, next }: { mode: "login" | "signup"; nex
       <form action={action} className="auth-card">
         <input type="hidden" name="next" value={next} />
         {!isLogin && (
-          <LockInput label="Full name" name="fullName" autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
+          <LockInput label="Full name" name="fullName" autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} onBlur={touch("fullName")} error={nameError ?? undefined} required />
         )}
-        <LockInput label="Email" type="email" name="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+        <LockInput label="Email" type="email" name="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} onBlur={touch("email")} error={emailError ?? undefined} required />
         <LockInput
           label="Password"
           type={showPassword ? "text" : "password"}
@@ -53,7 +61,8 @@ export default function AuthForm({ mode, next }: { mode: "login" | "signup"; nex
           description={isLogin ? undefined : "At least 8 characters."}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          error={state.error}
+          onBlur={touch("password")}
+          error={passwordError ?? state.error}
           required
         />
         {state.notice && (
