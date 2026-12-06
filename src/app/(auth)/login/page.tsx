@@ -3,6 +3,8 @@ import SiteFooter from "@/components/shop/SiteFooter";
 import AuthForm from "../auth-form";
 import { safeNext } from "@/lib/auth/validate";
 
+export const metadata = { title: "Sign in", description: "Sign in with your school email to request a court and see your passes." };
+
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const params = await searchParams;
   const next = safeNext(typeof params.next === "string" ? params.next : null);

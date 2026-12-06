@@ -256,6 +256,13 @@ body { overflow-x: clip; font-family: var(--ui); font-weight: 500; color: var(--
 .form-page .account-list { display: grid; gap: 14px; margin: 0; }
 .form-page .account-list dt { font-weight: 500; font-size: 14px; color: var(--ink-2); }
 .form-page .account-list dd { margin: 2px 0 0; font-weight: 700; font-size: 17px; }
+.form-page .auth-page > a, .form-page .auth-page > button { justify-self: start; }
+.credits-page .auth-page { max-width: 760px; }
+.credits-page .credits-list { margin: 0; gap: 12px; }
+.credits-page .credits-item { background: var(--surface); border: 0; border-radius: 18px; }
+.credits-page .credits-thumb { border: 0; border-radius: 12px; }
+.credits-page .credits-item p { color: var(--ink-2); }
+.credits-page .credits-item a { color: var(--ink); }
 
 /* Door check: the whole screen answers */
 .door-page { min-height: 100svh; background: var(--field); color: var(--on); }
@@ -528,14 +535,6 @@ html[data-court] .court-aside { background: transparent; }
 @media (prefers-reduced-motion: no-preference) { .lightbox[open] .lightbox__pic { animation: pop-in .45s var(--ease); } }
 @keyframes pop-in { from { scale: .9; opacity: 0; } }
 
-/* Pass QR in a box (PackageBox): the paper carries the QR; the box sits on the pass's light plate */
-.plate--box { display: block; padding: 8px 8px 4px; }
-.plate--box button[aria-expanded] { height: 44px; font-size: 15px; font-weight: 600; color: var(--ink); }
-.pass-paper { display: grid; place-content: center; justify-items: center; gap: 14px; padding: 20px; text-align: center; }
-.pass-paper img { width: 180px; height: 180px; }
-.pass-paper p { margin: 0; font-size: 16px; color: var(--ink-2); }
-.pass-paper p strong { display: block; font-size: 18px; color: var(--ink); }
-
 /* Micro-interactions: every control answers the pointer; all of it rests under reduced motion */
 @media (prefers-reduced-motion: no-preference) {
   :is(button, [role="button"], a.panel__bar, .day, .slot, .reservation-filter, .shop-nav a, .admin-nav__item) { transition: transform .25s var(--ease), background-color .3s var(--ease), color .3s var(--ease); }
@@ -584,3 +583,8 @@ input::-ms-reveal, input::-ms-clear { display: none; }
 .plate--steps { display: block; padding: 20px 22px; }
 .plate--steps ol span { font-size: 14px; }
 .plate--steps .truncate { white-space: normal; overflow: visible; color: var(--ink-2); }
+
+/* Admin desk link: gold pill so staff can tell it apart from the regular nav */
+.shop-account a.admin-pill, .admin-pill { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px; background: var(--gold); color: var(--ink); font-weight: 700; text-decoration: none; }
+.shop-account a.admin-pill:hover { text-decoration: none; background: #ffd34d; }
+.admin-pill[aria-current="page"] { background: var(--ink); color: #fff; }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toPng } from "html-to-image";
@@ -9,7 +9,6 @@ import { AlertDialog } from "@astryxdesign/core/AlertDialog";
 import { Button } from "@astryxdesign/core/Button";
 import BrandHeader from "@/components/BrandHeader";
 import Pager from "@/components/Pager";
-import { PackageBox } from "@/components/ui/package-box";
 import { Stepper, type Step } from "@/components/ui/stepper";
 import SiteFooter from "@/components/shop/SiteFooter";
 import seal from "@/assets/web/uspf-seal.png";
@@ -75,25 +74,6 @@ export default function PassView({ upcoming, history, qrImages }: { upcoming: Re
   const [page, setPage] = useState(1);
   const [confirming, setConfirming] = useState(false);
   const passRef = useRef<HTMLElement>(null);
-  // The QR arrives in a box the visitor opens once; an opened pass stays open on later visits.
-  const [opened, setOpened] = useState<Record<string, boolean>>({});
-  const [capturing, setCapturing] = useState(false);
-  useEffect(() => {
-    try {
-      // Read after mount: the server render has no storage, so reading it during render would mismatch hydration.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setOpened(JSON.parse(localStorage.getItem("usp-opened-passes") ?? "{}"));
-    } catch {}
-  }, []);
-  const openBox = (id: string, open: boolean) =>
-    setOpened((prev) => {
-      const next = { ...prev, [id]: open };
-      try {
-        localStorage.setItem("usp-opened-passes", JSON.stringify(next));
-      } catch {}
-      return next;
-    });
-
   useLiveReservations(({ row }) => {
     const before = upcoming.find((r) => r.id === row.id);
     if (before?.status === "pending" && row.status === "approved") toast.success(`${row.code} is approved. Your QR pass is ready.`);
@@ -107,9 +87,6 @@ export default function PassView({ upcoming, history, qrImages }: { upcoming: Re
 
   const savePass = async () => {
     if (!passRef.current || !active) return;
-    // The 3D box does not survive an image export, so the saved pass swaps it for a flat QR plate.
-    setCapturing(true);
-    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     try {
       const node = passRef.current!;
       const { width, height } = node.getBoundingClientRect();
@@ -121,8 +98,6 @@ export default function PassView({ upcoming, history, qrImages }: { upcoming: Re
       a.click();
     } catch {
       toast.error("Could not save the image. Try again.");
-    } finally {
-      setCapturing(false);
     }
   };
 
@@ -185,29 +160,11 @@ export default function PassView({ upcoming, history, qrImages }: { upcoming: Re
                 {active.items.length > 1 && <div><dt>Blocks</dt><dd>{active.items.map((i) => i.label).join(", ")}</dd></div>}
               </dl>
               {active.status === "approved" && qrImages[active.id] ? (
-                capturing ? (
-                  <div className="plate">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={qrImages[active.id]} alt="" />
-                    <p><strong>Scan at the door</strong>{active.code} · bring your school ID.</p>
-                  </div>
-                ) : (
-                <div className="plate plate--box">
-                  <PackageBox
-                    open={!!opened[active.id]}
-                    onOpenChange={(o) => openBox(active.id, o)}
-                    maxWidth={340}
-                    reserveSpace
-                    openLabel="Open your pass"
-                    closeLabel="Put it back"
-                    paperClassName="pass-paper"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={qrImages[active.id]} alt={`QR code for booking ${active.code}`} />
-                    <p><strong>Scan at the door</strong>{active.code} · bring your school ID.</p>
-                  </PackageBox>
+                <div className="plate">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={qrImages[active.id]} alt={`QR code for booking ${active.code}. Show it to staff at the door.`} />
+                  <p><strong>Scan at the door</strong>{active.code} · bring your school ID.</p>
                 </div>
-                )
               ) : active.status === "pending" ? (
                 <div className="plate plate--steps">
                   <Stepper orientation="vertical" {...approvalSteps(active)} />

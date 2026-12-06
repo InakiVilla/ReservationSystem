@@ -1,17 +1,22 @@
 export type SignupInput = { email: string; password: string; fullName: string }
 
-/** Returns a message for the first problem, or null when the input is fine. */
-export function validateSignup(input: SignupInput, allowedDomain?: string): string | null {
-  if (!input.fullName.trim()) return 'Add your name.'
+/** One check per field, so the form can show each message as the person types. */
+export const checkName = (name: string) => (name.trim() ? null : 'Add your name.')
 
-  const email = input.email.trim().toLowerCase()
+export function checkEmail(value: string, allowedDomain?: string): string | null {
+  const email = value.trim().toLowerCase()
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return 'Enter a valid email.'
-
   const domain = (allowedDomain ?? '').trim().toLowerCase()
   if (domain && !email.endsWith(`@${domain}`)) return `Use your school email (@${domain}).`
-
-  if (input.password.length < 8) return 'Password needs at least 8 characters.'
   return null
+}
+
+export const checkPassword = (password: string) =>
+  password.length < 8 ? 'Password needs at least 8 characters.' : null
+
+/** Returns a message for the first problem, or null when the input is fine. */
+export function validateSignup(input: SignupInput, allowedDomain?: string): string | null {
+  return checkName(input.fullName) ?? checkEmail(input.email, allowedDomain) ?? checkPassword(input.password)
 }
 
 /** Only allow same-site relative paths after sign-in. */

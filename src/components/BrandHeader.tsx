@@ -1,6 +1,6 @@
 "use client";
 
-import { Menu as MenuIcon } from "lucide-react";
+import { Menu as MenuIcon, ShieldCheck } from "lucide-react";
 import { Menu } from "@base-ui/react/menu";
 import { Drawer } from "vaul";
 import NextLink from "next/link";
@@ -47,7 +47,11 @@ export default function BrandHeader() {
           ))}
         </nav>
         <div className="shop-account">
-          {user?.role === "admin" && <Link href="/admin">Admin</Link>}
+          {user?.role === "admin" && (
+            <Link href="/admin" className="admin-pill" aria-current={pathname === "/admin" ? "page" : undefined}>
+              <ShieldCheck size={18} aria-hidden="true" /> Admin desk
+            </Link>
+          )}
           {user ? (
             <Menu.Root>
               <Menu.Trigger className="shop-avatar" aria-label={`Account menu for ${user.fullName}`}>
@@ -88,7 +92,9 @@ export default function BrandHeader() {
                   ))}
                   {user?.role === "admin" && (
                     <Drawer.Close asChild>
-                      <Link href="/admin">Admin</Link>
+                      <Link href="/admin" className="admin-pill">
+                        <ShieldCheck size={18} aria-hidden="true" /> Admin desk
+                      </Link>
                     </Drawer.Close>
                   )}
                   {user ? (

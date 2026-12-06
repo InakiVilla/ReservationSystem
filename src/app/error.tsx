@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { Button } from "@astryxdesign/core/Button";
 
 // Shown when a page cannot load its data, for example when the database is unreachable.
 export default function Error({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
@@ -9,21 +10,15 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
   }, [error]);
 
   return (
-    <div className="app-shell app-shell--cream">
+    <div className="shop-page form-page">
       <main className="auth-page">
         <div className="page-heading">
           <div>
-            <h1>
-              Off the
-              <br />
-              <span>court.</span>
-            </h1>
+            <h1>Off the court</h1>
           </div>
           <p>Something went wrong loading this page. Try again in a moment.</p>
         </div>
-        <button type="button" className="ink-button" onClick={reset}>
-          Try again
-        </button>
+        <Button variant="primary" size="lg" label="Try again" onClick={reset} />
       </main>
     </div>
   );

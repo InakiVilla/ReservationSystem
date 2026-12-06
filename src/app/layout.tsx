@@ -19,9 +19,15 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "USP Reservations — School Sports Facility Reservation",
+  // Absolute OG/sitemap URLs need a base; dev falls back to localhost.
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+  title: {
+    default: "USP Reservations — Book a campus court",
+    template: "%s — USP Reservations",
+  },
   description:
     "One clear place for students and staff to check sports facilities, find open time slots, and send a reservation request.",
+  openGraph: { type: "website", siteName: "USP Reservations", locale: "en_PH" },
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
