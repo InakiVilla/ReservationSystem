@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Button } from "@astryxdesign/core/Button";
 import BrandHeader from "@/components/BrandHeader";
 import SiteFooter from "@/components/shop/SiteFooter";
@@ -8,8 +9,9 @@ export const metadata = { title: "Your account", robots: { index: false } };
 
 const roleLabel = { student: "Student", staff: "Staff", board: "Board", admin: "Facility desk" } as const;
 
-export default async function AccountPage() {
+export default async function AccountPage({ searchParams }: PageProps<"/account">) {
   const user = await requireUser("/account");
+  const { password } = await searchParams;
 
   return (
     <div className="shop-page form-page">
@@ -39,6 +41,14 @@ export default async function AccountPage() {
               <dd>{roleLabel[user.role]}</dd>
             </div>
           </dl>
+          {password === "changed" && (
+            <p className="auth-message" role="status">
+              Your password is changed.
+            </p>
+          )}
+          <p className="auth-switch">
+            <Link href="/reset">Change password</Link>
+          </p>
           <form action={signOut}>
             <Button variant="secondary" size="lg" type="submit" label="Sign out" />
           </form>

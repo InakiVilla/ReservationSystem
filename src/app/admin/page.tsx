@@ -1,6 +1,6 @@
 import { requireAdmin } from "@/lib/auth/dal";
 import { listAudit } from "@/lib/data/audit";
-import { getAvailability, listFacilities } from "@/lib/data/facilities";
+import { getAvailability, listFacilities, listUpcomingBlocks } from "@/lib/data/facilities";
 import { listQueue } from "@/lib/data/reservations";
 import { buildCalendarGrid } from "@/lib/calendar-grid";
 import { bookingDates } from "@/lib/time";
@@ -16,11 +16,12 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   const requested = typeof params.date === "string" ? params.date : null;
   const date = dates.find((d) => d.iso === requested) ?? dates[0];
 
-  const [queue, facilities, availability, audit] = await Promise.all([
+  const [queue, facilities, availability, audit, blocks] = await Promise.all([
     listQueue("all"),
     listFacilities(),
     getAvailability(date.iso),
     listAudit(20),
+    listUpcomingBlocks(),
   ]);
 
   return (
@@ -30,6 +31,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
       availability={availability}
       grid={buildCalendarGrid(facilities, availability, queue)}
       audit={audit}
+      blocks={blocks}
       dates={dates}
       dateIso={date.iso}
     />

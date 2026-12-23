@@ -86,3 +86,13 @@ export async function createBlock(input: {
   refresh();
   return { ok: true };
 }
+
+/** Undo a maintenance block; the database checks the admin role and writes the audit row. */
+export async function deleteBlock(id: string): Promise<ActionResult> {
+  const supabase = await createClient();
+  if (!(await signedIn(supabase))) return SIGN_IN;
+  const { error } = await supabase.rpc("delete_block", { p_id: id });
+  if (error) return { ok: false, error: friendlyError(error, { BAD_STATE: "That block was already removed." }) };
+  refresh();
+  return { ok: true };
+}

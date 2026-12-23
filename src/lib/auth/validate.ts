@@ -1,7 +1,8 @@
 export type SignupInput = { email: string; password: string; fullName: string }
 
 /** One check per field, so the form can show each message as the person types. */
-export const checkName = (name: string) => (name.trim() ? null : 'Add your name.')
+export const checkName = (name: string) =>
+  !name.trim() ? 'Add your name.' : name.trim().length > 100 ? 'Keep your name under 100 characters.' : null
 
 export function checkEmail(value: string, allowedDomain?: string): string | null {
   const email = value.trim().toLowerCase()
@@ -12,7 +13,7 @@ export function checkEmail(value: string, allowedDomain?: string): string | null
 }
 
 export const checkPassword = (password: string) =>
-  password.length < 8 ? 'Password needs at least 8 characters.' : null
+  password.length < 8 ? 'Password needs at least 8 characters.' : password.length > 72 ? 'Keep your password under 72 characters.' : null
 
 /** Returns a message for the first problem, or null when the input is fine. */
 export function validateSignup(input: SignupInput, allowedDomain?: string): string | null {

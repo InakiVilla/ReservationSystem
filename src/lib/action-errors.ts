@@ -31,8 +31,8 @@ export function friendlyError(
   overrides: Partial<Record<ErrorCode, Message>> = {},
 ): string {
   if (e.code === "23P01") return "Someone just took that slot. Pick another time.";
-  // 23514: a crafted request with a missing or open-ended time range.
-  if (e.code === "23514") return "That time is outside opening hours.";
+  // 23514: a length limit (constraints named *_length), or a crafted request with an open-ended time range.
+  if (e.code === "23514") return /_length/.test(e.message ?? "") ? "That text is too long." : "That time is outside opening hours.";
   const match = /^([A-Z_]+):\s*([\s\S]*)$/.exec(e.message ?? "");
   if (!match || !(match[1] in ERROR_TEXT)) return GENERIC;
   const code = match[1] as ErrorCode;

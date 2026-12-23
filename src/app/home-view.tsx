@@ -6,7 +6,7 @@ import CourtWall from "@/components/shop/CourtWall";
 import SiteFooter from "@/components/shop/SiteFooter";
 import type { CardSummary } from "@/lib/facility-summary";
 
-export default function HomeView({ cards, todayLabel }: { cards: CardSummary[]; todayLabel: string }) {
+export default function HomeView({ cards, isOffline, todayLabel }: { cards: CardSummary[]; isOffline: boolean; todayLabel: string }) {
   const openToday = cards.reduce((n, c) => n + (c.href ? c.openToday : 0), 0);
   return (
     <div className="home-page">
@@ -18,7 +18,11 @@ export default function HomeView({ cards, todayLabel }: { cards: CardSummary[]; 
           <div className="wrap">
             <div className="section-head">
               <h2 id="courts-title" className="display">Pick a court</h2>
-              <p>Today is {todayLabel}. Weekday blocks run 7 PM to 11 PM; weekends from 9 AM.</p>
+              <p>
+                {isOffline
+                  ? "Online booking is down right now. Check back soon, or ask facility staff to book."
+                  : `Today is ${todayLabel}. Weekday blocks run 7 PM to 11 PM; weekends 9 AM to 11 PM.`}
+              </p>
             </div>
             <CourtWall cards={cards} />
           </div>
@@ -38,14 +42,14 @@ export default function HomeView({ cards, todayLabel }: { cards: CardSummary[]; 
             </thead>
             <tbody>
               <tr><th scope="row">Monday to Friday</th><td>7:00 PM to 11:00 PM</td><td>2 blocks of 2 hours</td></tr>
-              <tr><th scope="row">Saturday and Sunday</th><td>From 9:00 AM</td><td>2-hour blocks all day</td></tr>
+              <tr><th scope="row">Saturday and Sunday</th><td>9:00 AM to 11:00 PM</td><td>2-hour blocks all day</td></tr>
               <tr><th scope="row">Football field</th><td>Not online yet</td><td>Ask facility staff</td></tr>
             </tbody>
           </table>
           </div>
           <div className="notes">
             <div><h3>Staff approve every request</h3><p>You send a request for a block. Campus staff approve it, usually the same day.</p></div>
-            <div><h3>Paid courts need proof of payment</h3><p>Pay by GCash and upload the receipt, or pay at the facility desk. Staff check it before approving.</p></div>
+            <div><h3>Pay at the facility desk</h3><p>If your court has a fee, pay before your block. Staff approve after they see the payment.</p></div>
             <div><h3>Your pass gets you in</h3><p>Once approved, your booking becomes a pass with a QR code. Staff scan it at the door.</p></div>
           </div>
           </div>

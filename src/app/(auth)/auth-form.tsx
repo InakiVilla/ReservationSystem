@@ -73,6 +73,11 @@ export default function AuthForm({ mode, next, allowedDomain }: { mode: "login" 
         <div ref={submitRef}>
           <Button variant="primary" size="lg" type="submit" width="100%" label={isLogin ? "Sign in" : "Create account"} isLoading={pending} />
         </div>
+        {isLogin && (
+          <p className="auth-switch">
+            <Link href="/forgot">Forgot your password?</Link>
+          </p>
+        )}
         <p className="auth-switch">
           {isLogin ? "New here? " : "Already have an account? "}
           <Link href={isLogin ? `/signup?next=${encodeURIComponent(next)}` : `/login?next=${encodeURIComponent(next)}`}>

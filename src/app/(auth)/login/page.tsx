@@ -8,6 +8,7 @@ export const metadata = { title: "Sign in", description: "Sign in with your scho
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const params = await searchParams;
   const next = safeNext(typeof params.next === "string" ? params.next : null);
+  const linkExpired = params.link === "expired";
 
   return (
     <div className="shop-page form-page">
@@ -19,7 +20,11 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
               Sign in
             </h1>
           </div>
-          <p>Sign in to request a court and see your passes.</p>
+          <p>
+            {linkExpired
+              ? "That link couldn't sign you in here. It may have expired or been opened in another browser. If you were confirming your email, it's confirmed: just sign in."
+              : "Sign in to request a court and see your passes."}
+          </p>
         </div>
         <AuthForm mode="login" next={next} />
       </main>

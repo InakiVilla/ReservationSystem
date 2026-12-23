@@ -25,10 +25,13 @@ export default async function VerifyPage({ params }: PageProps<"/verify/[token]"
 
   const state = !r ? "invalid" : r.checkedInAt ? "checked" : r.status === "approved" ? "valid" : "invalid";
   const group = r ? groupOf(r.items[0]?.facilityName ?? "") : "basketball";
-  const word = { valid: "Valid", checked: "In", invalid: r ? "Not approved" : "Not valid" }[state];
+  // Only staff get the green "Valid": a guest's own screen (or a screenshot of it) must not pass for a check at the door.
+  const isStaff = user.role === "admin";
+  const shown = state === "valid" && !isStaff ? "owner" : state;
+  const word = { valid: "Valid", owner: "Your pass", checked: "In", invalid: r ? "Not approved" : "Not valid" }[shown];
 
   return (
-    <div className="shop-page door-page" data-court={state === "invalid" ? undefined : group} data-state={state}>
+    <div className="shop-page door-page" data-court={state === "invalid" ? undefined : group} data-state={shown}>
       <main className="door">
         <p className="door__top">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -43,7 +46,7 @@ export default async function VerifyPage({ params }: PageProps<"/verify/[token]"
           <h1 className="display door__word">{word}</h1>
           {r ? (
             <>
-              {user.role === "admin" && <p className="door__who">{r.userName}</p>}
+              {isStaff && <p className="door__who">{r.userName}</p>}
               <div className="door__facts">
                 {r.items.map((item, i) => (
                   <p key={i}>
@@ -65,8 +68,8 @@ export default async function VerifyPage({ params }: PageProps<"/verify/[token]"
             <p className="door__facts">This QR code does not match any booking. Ask them to open their pass in My bookings.</p>
           )}
         </div>
-        {state === "valid" && user.role === "admin" && <CheckInButton token={token} />}
-        {state === "valid" && user.role !== "admin" && <p className="door__note">Show this screen at the facility desk.</p>}
+        {state === "valid" && isStaff && <CheckInButton token={token} />}
+        {shown === "owner" && <p className="door__note">This screen is not your ticket. At the desk, staff scan the QR code on your pass with their own phone.</p>}
         {state === "checked" && r?.checkedInAt && <p className="door__done">Checked in · {hm.format(new Date(r.checkedInAt))}</p>}
       </main>
     </div>
