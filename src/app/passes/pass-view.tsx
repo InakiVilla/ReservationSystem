@@ -9,10 +9,13 @@ import { AlertDialog } from "@astryxdesign/core/AlertDialog";
 import { Button } from "@astryxdesign/core/Button";
 import BrandHeader from "@/components/BrandHeader";
 import Pager from "@/components/Pager";
+import { OriginDropdown } from "@/components/ui/origin-dropdown";
 import { Stepper, type Step } from "@/components/ui/stepper";
 import SiteFooter from "@/components/shop/SiteFooter";
 import seal from "@/assets/web/uspf-seal.png";
 import { useSessionUser } from "@/components/session-provider";
+import { calendarEvents, googleCalendarUrl } from "@/lib/calendar";
+import { timeRangeLabel } from "@/lib/format";
 import { useLiveReservations } from "@/lib/live-reservations";
 import { TZ } from "@/lib/time";
 import type { FacilityGroup } from "@/lib/facility-summary";
@@ -64,6 +67,19 @@ function approvalSteps(r: ReservationView): { steps: Step[]; current: number } {
   ];
   const current = paid && r.paymentStatus !== "verified" ? 1 : paid ? 2 : 1;
   return { steps, current };
+}
+
+/** Google opens one event at a time, so a booking with a gap gets an entry per stretch. The file holds them all. */
+function calendarItems(r: ReservationView) {
+  const events = calendarEvents(r.items);
+  return [
+    ...events.map((e) => ({
+      id: `${e.title}-${e.start}`,
+      label: events.length > 1 ? `Google: ${e.title}, ${timeRangeLabel(e.start, e.end)}` : "Google Calendar",
+      onSelect: () => window.open(googleCalendarUrl(r.code, e, `${window.location.origin}/passes`), "_blank", "noopener"),
+    })),
+    { id: "ics", label: "Apple or Outlook", onSelect: () => window.open(`/passes/${r.id}/calendar`, "_self") },
+  ];
 }
 
 export default function PassView({ upcoming, history, qrImages }: { upcoming: ReservationView[]; history: ReservationView[]; qrImages: Record<string, string> }) {
@@ -173,7 +189,10 @@ export default function PassView({ upcoming, history, qrImages }: { upcoming: Re
             </article>
             <div className="pass-actions">
               {active.status === "approved" && (
-                <Button variant="primary" size="lg" label="Save pass" onClick={savePass} />
+                <>
+                  <Button variant="primary" size="lg" label="Save pass" onClick={savePass} />
+                  <OriginDropdown className="pick-menu" trigger={<span>Add to calendar</span>} items={calendarItems(active)} />
+                </>
               )}
               {(active.status === "pending" || active.status === "approved") && (
                 <Button variant="ghost" size="lg" label="Cancel booking" isDisabled={pending} onClick={() => setConfirming(true)} />
@@ -205,7 +224,11 @@ export default function PassView({ upcoming, history, qrImages }: { upcoming: Re
                   <li key={r.id} className="row" aria-current={r.id === active?.id ? "true" : undefined}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={CUT[g]} alt="" />
-                    <div><b>{courtName(r)}</b><span>{r.code}</span></div>
+                    <div>
+                      <b>{courtName(r)}</b>
+                      <span>{r.code}</span>
+                      {r.decisionNote && (r.status === "rejected" || r.status === "cancelled") && <span className="row__note">Staff: {r.decisionNote}</span>}
+                    </div>
                     <div><b>{dayOf(r.bookingDate, shortDay)}</b><span>{r.items.map((i) => i.label).join(", ")}</span></div>
                     <span className={`status status--${STATUS[r.status].tone}`}>{STATUS[r.status].label}</span>
                     {selectable && r.id !== active?.id ? (

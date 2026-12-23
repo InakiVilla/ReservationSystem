@@ -13,6 +13,8 @@ export type ReservationView = {
   totalPhp: number;
   paymentStatus: PaymentStatus;
   checkInToken: string | null;
+  /** Staff's note on a decision, e.g. why a request was declined. */
+  decisionNote: string | null;
 };
 
 export type QueueItem = ReservationView & {

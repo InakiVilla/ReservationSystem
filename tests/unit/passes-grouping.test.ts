@@ -18,6 +18,7 @@ const make = (code: string, status: ReservationView['status'], startHour: number
   totalPhp: 180,
   paymentStatus: 'unpaid',
   checkInToken: null,
+  decisionNote: null,
 })
 
 const now = new Date('2026-11-22T00:00:00Z')

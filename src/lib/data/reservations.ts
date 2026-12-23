@@ -11,7 +11,7 @@ export type { PaymentStatus, QueueItem, ReservationStatus, ReservationView } fro
 export { splitUpcoming } from "@/lib/reservation-view";
 
 const COLUMNS = `
-  id, code, status, booking_date, total_php, payment_status, payment_ref, created_at,
+  id, code, status, booking_date, total_php, payment_status, payment_ref, decision_note, created_at,
   profiles!reservations_user_id_fkey ( full_name, role ),
   reservation_items ( period, facilities ( name, location ) ),`;
 const SELECT = `${COLUMNS} check_in_tokens ( token, checked_in_at )` as const;
@@ -45,6 +45,7 @@ function toQueueItem(row: ReservationRow): QueueItem & { checkedInAt: string | n
     totalPhp: Number(row.total_php),
     paymentStatus: row.payment_status,
     checkInToken: row.check_in_tokens?.token ?? null,
+    decisionNote: row.decision_note,
     checkedInAt: row.check_in_tokens?.checked_in_at ?? null,
     userName: row.profiles.full_name,
     userRole: row.profiles.role,
