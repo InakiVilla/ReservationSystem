@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useGSAP } from "@gsap/react";
@@ -9,6 +10,7 @@ import { toast } from "sonner";
 import NumberFlow from "@number-flow/react";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import { Button } from "@astryxdesign/core/Button";
+import { MediaTheme } from "@astryxdesign/core/theme";
 import BrandHeader from "@/components/BrandHeader";
 import { LockInput } from "@/components/ui/lock-input";
 import { WaveTransition } from "@/components/ui/wave-transition";
@@ -19,8 +21,15 @@ import type { AvailabilityRow, FacilityGroup, FacilityRow } from "@/lib/facility
 import { formatPhp } from "@/lib/format";
 import { openPicks } from "@/lib/booking-picks";
 import { priceQuote, type UserRole } from "@/lib/pricing";
+import { GENERIC } from "@/lib/action-errors";
 import { TZ, type BookingDate } from "@/lib/time";
 import { submitReservation } from "./actions";
+
+// Its WebGL engine loads with the first picked block. If it can't load, "Send without sliding" still works.
+const SlideToSend = dynamic(
+  () => import("@/components/liquid-glass/glass-slide-to-confirm").then((m) => m.GlassSlideToConfirm).catch(() => () => null),
+  { ssr: false },
+);
 
 const CUT: Record<FacilityGroup, string> = {
   basketball: "/balls/basketball-hero.webp",
@@ -60,7 +69,7 @@ export default function BookingFlow({
 }) {
   const router = useRouter();
   const root = useRef<HTMLElement>(null);
-  const [pending, startTransition] = useTransition();
+  const [sending, setSending] = useState<"slide" | "tap" | null>(null);
   const group = initialGroup;
   const courts = facilities.filter((f) => f.type === group).sort((a, b) => a.sort - b.sort);
   const [courtId, setCourtId] = useState<string>(courts[0]?.id ?? "");
@@ -218,20 +227,23 @@ export default function BookingFlow({
     setPicked((prev) => ({ ...prev, [court.id]: next }));
   };
 
-  const submit = () => {
+  /** Rejects when the request fails, so the slider springs back. */
+  const submit = async (by: "slide" | "tap") => {
     const payload = items.map(({ facility, start }) => ({ facilityId: facility.id, start, end: endOf(facility.id, start) }));
-    startTransition(async () => {
-      // A desk payment has no reference; the desk marks it paid when the money arrives.
-      const res = await submitReservation({ bookingDate: dateIso, items: payload, paymentRef: paid && payMethod === "gcash" ? paymentRef : undefined });
-      if (res.ok) {
-        setReceipt({ code: res.code, total: res.total });
-        setPicked({});
-        setPaymentRef("");
-      } else {
-        toast.error(res.error);
-        router.refresh();
-      }
-    });
+    setSending(by);
+    toast.dismiss(); // the slide ends over the toast, and hovering would keep an old error open
+    // A desk payment has no reference; the desk marks it paid when the money arrives.
+    const res = await submitReservation({ bookingDate: dateIso, items: payload, paymentRef: paid && payMethod === "gcash" ? paymentRef : undefined })
+      .catch(() => ({ ok: false as const, error: GENERIC }));
+    setSending(null);
+    if (!res.ok) {
+      toast.error(res.error);
+      router.refresh();
+      throw new Error(res.error);
+    }
+    setReceipt({ code: res.code, total: res.total });
+    setPicked({});
+    setPaymentRef("");
   };
 
   const cap = (s: string) => s.charAt(0) + s.slice(1).toLowerCase();
@@ -239,7 +251,7 @@ export default function BookingFlow({
   const timesLabel = items
     .map(({ facility, start }) => `${clock(start).join(" ")}${isPickleball ? ` (${facility.name.replace(/^.* /, "Court ")})` : ""}`)
     .join(", ");
-  const canSend = blocks > 0 && !pending && !(paid && payMethod === "gcash" && !paymentRef.trim());
+  const canSend = blocks > 0 && !(paid && payMethod === "gcash" && !paymentRef.trim());
 
   return (
     <div className="shop-page booking-page">
@@ -411,14 +423,29 @@ export default function BookingFlow({
                       {blocks > 1 && ` · ${blocks} blocks`}
                     </strong>
                   </p>
-                  <Button
-                    variant="primary"
-                    size="lg"
-                    label="Send request"
-                    isDisabled={!canSend && !pending}
-                    isLoading={pending}
-                    onClick={submit}
-                  />
+                  <div className="send__slide dark">
+                    <SlideToSend
+                      size="lg"
+                      shimmer={false}
+                      disabled={!canSend || sending === "tap"}
+                      pendingLabel="Sending"
+                      successLabel="Sent"
+                      errorLabel="Not sent"
+                      fillClassName="bg-(--field) text-(--on)"
+                      onConfirm={() => submit("slide")}
+                    >
+                      Slide to send request
+                    </SlideToSend>
+                  </div>
+                  <MediaTheme mode="dark">
+                    <Button
+                      variant="ghost"
+                      label="Send without sliding"
+                      isDisabled={!canSend || sending === "slide"}
+                      isLoading={sending === "tap"}
+                      onClick={() => void submit("tap").catch(() => {})}
+                    />
+                  </MediaTheme>
                 </div>
               )}
             </form>

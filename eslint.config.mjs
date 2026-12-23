@@ -23,6 +23,8 @@ const eslintConfig = defineConfig([
     // Vendored from React Bits (shadcn registry). Kept as published.
     "src/components/StickerPeel.tsx",
     "src/components/ClickSpark.tsx",
+    // Vendored from Liquid Glass UI (liquidglass.onemorethink.dev). Kept as published.
+    "src/components/liquid-glass/**",
   ]),
 ]);
 
