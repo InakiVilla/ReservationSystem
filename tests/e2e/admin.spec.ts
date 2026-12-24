@@ -40,7 +40,7 @@ test('an admin checks a student in from the scanned link', async ({ page, browse
   const slot = page.locator('label.slot:not(.is-taken)').first()
   test.skip((await slot.count()) === 0, 'No open pickleball block is left today (after hours in Manila).')
   await slot.click()
-  await page.click('button:has-text("Send request")')
+  await page.getByRole('button', { name: 'Send without sliding' }).click()
   await page.waitForSelector('.sheet--done')
   const code = (await page.locator('.done-code b').innerText()).trim()
 

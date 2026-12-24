@@ -7,9 +7,18 @@ const PROTECTED = ['/booking', '/passes', '/account', '/admin']
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request })
 
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+  if (!url || !key) {
+    // A deployment without Supabase env vars would otherwise 500 on every route, robots.txt included.
+    // Public pages still render; the DAL keeps protected pages closed.
+    console.error('proxy: NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY is not set')
+    return response
+  }
+
   const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    url,
+    key,
     {
       cookies: {
         getAll: () => request.cookies.getAll(),

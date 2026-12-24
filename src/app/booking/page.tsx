@@ -4,6 +4,8 @@ import { bookingDates } from "@/lib/time";
 import type { FacilityGroup } from "@/lib/facility-summary";
 import BookingFlow from "./booking-flow";
 
+export const metadata = { title: "Book a court", description: "Pick a court, a day and a time block, then send your request to campus staff.", robots: { index: false } };
+
 const BOOKABLE_GROUPS: FacilityGroup[] = ["basketball", "volleyball", "pickleball"];
 
 export default async function BookingPage({ searchParams }: PageProps<"/booking">) {

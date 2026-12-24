@@ -55,7 +55,9 @@ export default function TextRoll({ children }: { children: string }) {
   );
 
   return (
-    <span ref={root} className="text-roll" aria-label={children}>
+    <span ref={root} className="text-roll">
+      {/* aria-label on a role-less span is ignored, so the link would have no name: give it real text. */}
+      <span className="sr-only">{children}</span>
       <span className="text-roll__face" aria-hidden="true">
         {children}
       </span>

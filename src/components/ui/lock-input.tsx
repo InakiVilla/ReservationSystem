@@ -69,6 +69,7 @@ export const LockInput = forwardRef<HTMLInputElement, LockInputProps>(
 
           <input
             ref={ref}
+            {...props}
             id={inputId}
             disabled={disabled}
             onFocus={(e) => {
@@ -93,9 +94,8 @@ export const LockInput = forwardRef<HTMLInputElement, LockInputProps>(
             )}
             aria-invalid={!!error}
             aria-describedby={
-              description ? `${inputId}-desc` : undefined
+              error ? `${inputId}-err` : description ? `${inputId}-desc` : undefined
             }
-            {...props}
           />
 
           {/* Focus ring: scales in from 0.92 to 1.0 to give the "lock into place" feel. */}
@@ -156,6 +156,7 @@ export const LockInput = forwardRef<HTMLInputElement, LockInputProps>(
             initial={{ opacity: 0, y: -2 }}
             animate={{ opacity: 1, y: 0 }}
             transition={motionTransitions.springSnappy}
+            id={`${inputId}-err`}
             className="text-xs text-rose-400 font-medium"
             role="alert"
           >

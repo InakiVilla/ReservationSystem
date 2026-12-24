@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toPng } from "html-to-image";
@@ -9,11 +9,13 @@ import { AlertDialog } from "@astryxdesign/core/AlertDialog";
 import { Button } from "@astryxdesign/core/Button";
 import BrandHeader from "@/components/BrandHeader";
 import Pager from "@/components/Pager";
-import { PackageBox } from "@/components/ui/package-box";
+import { OriginDropdown } from "@/components/ui/origin-dropdown";
 import { Stepper, type Step } from "@/components/ui/stepper";
 import SiteFooter from "@/components/shop/SiteFooter";
 import seal from "@/assets/web/uspf-seal.png";
 import { useSessionUser } from "@/components/session-provider";
+import { calendarEvents, googleCalendarUrl } from "@/lib/calendar";
+import { timeRangeLabel } from "@/lib/format";
 import { useLiveReservations } from "@/lib/live-reservations";
 import { TZ } from "@/lib/time";
 import type { FacilityGroup } from "@/lib/facility-summary";
@@ -67,6 +69,19 @@ function approvalSteps(r: ReservationView): { steps: Step[]; current: number } {
   return { steps, current };
 }
 
+/** Google opens one event at a time, so a booking with a gap gets an entry per stretch. The file holds them all. */
+function calendarItems(r: ReservationView) {
+  const events = calendarEvents(r.items);
+  return [
+    ...events.map((e) => ({
+      id: `${e.title}-${e.start}`,
+      label: events.length > 1 ? `Google: ${e.title}, ${timeRangeLabel(e.start, e.end)}` : "Google Calendar",
+      onSelect: () => window.open(googleCalendarUrl(r.code, e, `${window.location.origin}/passes`), "_blank", "noopener"),
+    })),
+    { id: "ics", label: "Apple or Outlook", onSelect: () => window.open(`/passes/${r.id}/calendar`, "_self") },
+  ];
+}
+
 export default function PassView({ upcoming, history, qrImages }: { upcoming: ReservationView[]; history: ReservationView[]; qrImages: Record<string, string> }) {
   const router = useRouter();
   const user = useSessionUser();
@@ -75,25 +90,6 @@ export default function PassView({ upcoming, history, qrImages }: { upcoming: Re
   const [page, setPage] = useState(1);
   const [confirming, setConfirming] = useState(false);
   const passRef = useRef<HTMLElement>(null);
-  // The QR arrives in a box the visitor opens once; an opened pass stays open on later visits.
-  const [opened, setOpened] = useState<Record<string, boolean>>({});
-  const [capturing, setCapturing] = useState(false);
-  useEffect(() => {
-    try {
-      // Read after mount: the server render has no storage, so reading it during render would mismatch hydration.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setOpened(JSON.parse(localStorage.getItem("usp-opened-passes") ?? "{}"));
-    } catch {}
-  }, []);
-  const openBox = (id: string, open: boolean) =>
-    setOpened((prev) => {
-      const next = { ...prev, [id]: open };
-      try {
-        localStorage.setItem("usp-opened-passes", JSON.stringify(next));
-      } catch {}
-      return next;
-    });
-
   useLiveReservations(({ row }) => {
     const before = upcoming.find((r) => r.id === row.id);
     if (before?.status === "pending" && row.status === "approved") toast.success(`${row.code} is approved. Your QR pass is ready.`);
@@ -107,9 +103,6 @@ export default function PassView({ upcoming, history, qrImages }: { upcoming: Re
 
   const savePass = async () => {
     if (!passRef.current || !active) return;
-    // The 3D box does not survive an image export, so the saved pass swaps it for a flat QR plate.
-    setCapturing(true);
-    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     try {
       const node = passRef.current!;
       const { width, height } = node.getBoundingClientRect();
@@ -121,8 +114,6 @@ export default function PassView({ upcoming, history, qrImages }: { upcoming: Re
       a.click();
     } catch {
       toast.error("Could not save the image. Try again.");
-    } finally {
-      setCapturing(false);
     }
   };
 
@@ -185,29 +176,11 @@ export default function PassView({ upcoming, history, qrImages }: { upcoming: Re
                 {active.items.length > 1 && <div><dt>Blocks</dt><dd>{active.items.map((i) => i.label).join(", ")}</dd></div>}
               </dl>
               {active.status === "approved" && qrImages[active.id] ? (
-                capturing ? (
-                  <div className="plate">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={qrImages[active.id]} alt="" />
-                    <p><strong>Scan at the door</strong>{active.code} · bring your school ID.</p>
-                  </div>
-                ) : (
-                <div className="plate plate--box">
-                  <PackageBox
-                    open={!!opened[active.id]}
-                    onOpenChange={(o) => openBox(active.id, o)}
-                    maxWidth={340}
-                    reserveSpace
-                    openLabel="Open your pass"
-                    closeLabel="Put it back"
-                    paperClassName="pass-paper"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={qrImages[active.id]} alt={`QR code for booking ${active.code}`} />
-                    <p><strong>Scan at the door</strong>{active.code} · bring your school ID.</p>
-                  </PackageBox>
+                <div className="plate">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={qrImages[active.id]} alt={`QR code for booking ${active.code}. Show it to staff at the door.`} />
+                  <p><strong>Scan at the door</strong>{active.code} · bring your school ID.</p>
                 </div>
-                )
               ) : active.status === "pending" ? (
                 <div className="plate plate--steps">
                   <Stepper orientation="vertical" {...approvalSteps(active)} />
@@ -216,7 +189,10 @@ export default function PassView({ upcoming, history, qrImages }: { upcoming: Re
             </article>
             <div className="pass-actions">
               {active.status === "approved" && (
-                <Button variant="primary" size="lg" label="Save pass" onClick={savePass} />
+                <>
+                  <Button variant="primary" size="lg" label="Save pass" onClick={savePass} />
+                  <OriginDropdown className="pick-menu" trigger={<span>Add to calendar</span>} items={calendarItems(active)} />
+                </>
               )}
               {(active.status === "pending" || active.status === "approved") && (
                 <Button variant="ghost" size="lg" label="Cancel booking" isDisabled={pending} onClick={() => setConfirming(true)} />
@@ -248,7 +224,11 @@ export default function PassView({ upcoming, history, qrImages }: { upcoming: Re
                   <li key={r.id} className="row" aria-current={r.id === active?.id ? "true" : undefined}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={CUT[g]} alt="" />
-                    <div><b>{courtName(r)}</b><span>{r.code}</span></div>
+                    <div>
+                      <b>{courtName(r)}</b>
+                      <span>{r.code}</span>
+                      {r.decisionNote && (r.status === "rejected" || r.status === "cancelled") && <span className="row__note">Staff: {r.decisionNote}</span>}
+                    </div>
                     <div><b>{dayOf(r.bookingDate, shortDay)}</b><span>{r.items.map((i) => i.label).join(", ")}</span></div>
                     <span className={`status status--${STATUS[r.status].tone}`}>{STATUS[r.status].label}</span>
                     {selectable && r.id !== active?.id ? (

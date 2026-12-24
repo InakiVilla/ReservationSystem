@@ -1,22 +1,25 @@
 "use client";
 
 import { useEffect, useMemo, useState, useTransition } from "react";
-import { CalendarDays, Check, ClipboardCheck, Clock3, Search, X } from "lucide-react";
+import { Ban, CalendarDays, Check, ClipboardCheck, Clock3, Search, X } from "lucide-react";
+import { AlertDialog } from "@astryxdesign/core/AlertDialog";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import BrandHeader from "@/components/BrandHeader";
 import { fireConfetti } from "@/components/motion/confetti";
 import type { CalendarGrid } from "@/lib/calendar-grid";
 import type { AuditEntry } from "@/lib/data/audit";
+import type { BlockView } from "@/lib/data/facilities";
 import type { AvailabilityRow, FacilityRow } from "@/lib/facility-summary";
-import { formatPhp } from "@/lib/format";
+import { formatPhp, timeRangeLabel } from "@/lib/format";
 import type { PaymentStatus, QueueItem, ReservationStatus } from "@/lib/reservation-view";
 import type { BookingDate } from "@/lib/time";
 import BlockForm from "./block-form";
+import RejectDialog from "./reject-dialog";
 import CourtsCalendar from "./courts-calendar";
 import Pager from "@/components/Pager";
 import { ping, useLiveReservations } from "@/lib/live-reservations";
-import { decideReservation, setPaymentVerified } from "./actions";
+import { adminCancelReservation, decideReservation, deleteBlock, setPaymentVerified } from "./actions";
 
 const NAV = [
   { id: "overview", label: "Overview", Icon: ClipboardCheck },
@@ -51,6 +54,8 @@ const AUDIT_LABEL: Record<string, string> = {
   "payment.verify": "Payment verified",
   "payment.unverify": "Payment marked unpaid",
   "block.create": "Court blocked",
+  "block.delete": "Block removed",
+  "reservation.expire": "Request expired",
   check_in: "Checked in",
 };
 
@@ -62,6 +67,9 @@ const dayLabel = (iso: string) => {
   return `${WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}, ${MONTHS[m - 1]} ${d}`;
 };
 
+const blockDay = (iso: string) =>
+  new Date(iso).toLocaleDateString("en-US", { timeZone: "Asia/Manila", weekday: "short", month: "short", day: "numeric" });
+
 const auditTime = (iso: string) =>
   new Date(iso).toLocaleString("en-US", { timeZone: "Asia/Manila", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
@@ -71,6 +79,7 @@ export default function AdminDesk({
   availability,
   grid,
   audit,
+  blocks,
   dates,
   dateIso,
 }: {
@@ -79,6 +88,7 @@ export default function AdminDesk({
   availability: AvailabilityRow[];
   grid: CalendarGrid;
   audit: AuditEntry[];
+  blocks: BlockView[];
   dates: BookingDate[];
   dateIso: string;
 }) {
@@ -136,12 +146,29 @@ export default function AdminDesk({
       }
     });
 
+  const doApprove = (r: QueueItem, origin?: HTMLElement | null, onOk?: () => void) =>
+    run(() => decideReservation(r.id, "approved"), `Approved ${r.code}.`, () => {
+      onOk?.();
+      if (origin?.isConnected) fireConfetti(origin);
+    });
+  // A paid court whose payment nobody has checked gets a second look before it becomes a pass.
+  const [unpaid, setUnpaid] = useState<{ r: QueueItem; origin: HTMLElement } | null>(null);
   const approve = (r: QueueItem, origin: HTMLElement) =>
-    run(() => decideReservation(r.id, "approved"), `Approved ${r.code}.`, () => fireConfetti(origin));
-  const reject = (r: QueueItem) => {
-    const note = window.prompt(`Reject ${r.code}? Add a note for the requester (optional).`);
-    if (note === null) return;
-    run(() => decideReservation(r.id, "rejected", note), `Rejected ${r.code}.`);
+    r.totalPhp > 0 && r.paymentStatus !== "verified" ? setUnpaid({ r, origin }) : doApprove(r, origin);
+
+  const [rejecting, setRejecting] = useState<QueueItem | null>(null);
+  const reject = (r: QueueItem) => setRejecting(r);
+  const confirmReject = (note: string) => {
+    if (!rejecting) return;
+    const r = rejecting;
+    run(() => decideReservation(r.id, "rejected", note), `Rejected ${r.code}.`, () => setRejecting(null));
+  };
+
+  const [cancelling, setCancelling] = useState<QueueItem | null>(null);
+  const confirmCancel = () => {
+    if (!cancelling) return;
+    const r = cancelling;
+    run(() => adminCancelReservation(r.id), `Cancelled ${r.code}. The block is open again.`, () => setCancelling(null));
   };
 
   const pickRequest = (code: string) => {
@@ -238,12 +265,52 @@ export default function AdminDesk({
                         <button className="reject-action" disabled={pending} onClick={() => reject(r)} aria-label={`Reject ${r.code}`}><X size={17} /></button>
                       </>
                     )}
+                    {r.status === "approved" && (
+                      <button className="reject-action" disabled={pending} onClick={() => setCancelling(r)} aria-label={`Cancel ${r.code}`} title="Cancel booking"><Ban size={17} /></button>
+                    )}
                   </div>
                 </div>
               ))}
               {visible.length === 0 && <p className="filter-empty">No {filter.toLowerCase()} reservations match this view.</p>}
             </div>
             <Pager page={currentPage} totalPages={totalPages} onPage={setPage} />
+            <AlertDialog
+              isOpen={!!cancelling}
+              onOpenChange={(open) => !open && setCancelling(null)}
+              title={`Cancel ${cancelling?.code ?? "booking"}?`}
+              description={
+                cancelling && cancelling.paymentStatus === "verified"
+                  ? `The block opens for others again. ${cancelling.userName || "The requester"} already paid ${formatPhp(cancelling.totalPhp)}; refund them yourself. You can't undo this.`
+                  : "The block opens for others again. You can't undo this."
+              }
+              actionLabel="Cancel booking"
+              cancelLabel="Keep it"
+              onAction={confirmCancel}
+              isActionLoading={pending}
+            />
+            <AlertDialog
+              isOpen={!!unpaid}
+              onOpenChange={(open) => !open && setUnpaid(null)}
+              title={`${unpaid?.r.code ?? "This request"} isn't marked paid`}
+              description={
+                unpaid?.r.paymentStatus === "submitted"
+                  ? `They sent GCash reference ${unpaid.r.paymentRef ?? ""} for ${formatPhp(unpaid.r.totalPhp)}. Check it first, or approve and collect it at the desk.`
+                  : `Nobody has checked the ${formatPhp(unpaid?.r.totalPhp ?? 0)} payment yet. Approve only if they will pay at the desk.`
+              }
+              actionLabel="Approve anyway"
+              actionVariant="primary"
+              cancelLabel="Not yet"
+              onAction={() => unpaid && doApprove(unpaid.r, unpaid.origin, () => setUnpaid(null))}
+              isActionLoading={pending}
+            />
+            <RejectDialog
+              key={rejecting?.id ?? "none"}
+              code={rejecting?.code ?? ""}
+              isOpen={!!rejecting}
+              isLoading={pending}
+              onClose={() => setRejecting(null)}
+              onReject={confirmReject}
+            />
           </section>
 
           <CourtsCalendar grid={grid} dates={dates} dateIso={dateIso} onDateChange={changeDate} onPickRequest={pickRequest} onPickOpen={pickOpen} />
@@ -256,6 +323,23 @@ export default function AdminDesk({
             initialFacilityId={prefill?.facilityId}
             initialStart={prefill?.start}
           />
+
+          <section className="request-table-wrap" aria-labelledby="blocks-title">
+            <div className="table-heading"><div><h3 id="blocks-title">Courts closed</h3></div></div>
+            <div className="request-table">
+              {blocks.length === 0 && <p className="filter-empty">No upcoming closures.</p>}
+              {blocks.map((b) => (
+                <div className="audit-row" key={b.id}>
+                  <strong>{b.facilityName}</strong>
+                  <span>{blockDay(b.start)} · {timeRangeLabel(b.start, b.end)}</span>
+                  <span>{b.reason || "No reason given"}</span>
+                  <button className="reservation-filter" disabled={pending} onClick={() => run(() => deleteBlock(b.id), `${b.facilityName} is open again then.`)}>
+                    Remove
+                  </button>
+                </div>
+              ))}
+            </div>
+          </section>
 
           <section className="request-table-wrap">
             <div className="table-heading"><div><h3>Recent activity</h3></div></div>

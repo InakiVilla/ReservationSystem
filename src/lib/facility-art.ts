@@ -3,7 +3,7 @@ import basketballImg from "@/assets/web/basketball-sticker.webp";
 import footballImg from "@/assets/web/football-sticker.webp";
 import pickleballImg from "@/assets/web/pickleball-sticker.webp";
 import volleyballImg from "@/assets/web/volleyball-sticker.webp";
-import type { FacilityGroup } from "@/lib/facility-summary";
+import type { CardSummary, FacilityGroup } from "@/lib/facility-summary";
 
 export const facilityArt: Record<FacilityGroup, StaticImageData> = {
   basketball: basketballImg,
@@ -18,6 +18,17 @@ export const groupDetail: Record<FacilityGroup, { type: string; detail: string }
   pickleball: { type: "Multi-sport court", detail: "Quick games, social doubles, and open weekend sessions." },
   football: { type: "Outdoor field", detail: "Field schedule is being finalized with campus athletics." },
 };
+
+/** The home page's courts when the database is down: no prices or counts, since those could be wrong. */
+export const offlineCards: CardSummary[] = (["basketball", "volleyball", "pickleball", "football"] as const).map((group) => ({
+  group,
+  name: group,
+  location: groupDetail[group].type,
+  rateLabel: "",
+  openToday: 0,
+  bookable: false,
+  href: null,
+}));
 
 /** Card hover photos from /public/photos (see /credits). */
 export const groupPhoto: Record<FacilityGroup, string> = {

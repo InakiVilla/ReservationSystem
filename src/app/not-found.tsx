@@ -1,29 +1,23 @@
-import Link from "@/components/motion/TransitionLink";
+import { Button } from "@astryxdesign/core/Button";
 import BrandHeader from "@/components/BrandHeader";
-import BallDock from "@/components/motion/BallDock";
-import BallLayer from "@/components/motion/BallLayer";
+import SiteFooter from "@/components/shop/SiteFooter";
+
+export const metadata = { title: "Page not found" };
 
 export default function NotFound() {
   return (
-    <div className="app-shell app-shell--cream">
+    <div className="shop-page form-page">
       <BrandHeader />
       <main className="auth-page">
         <div className="page-heading" data-reveal>
           <div>
-            <h1>
-              Out of
-              <br />
-              <span>bounds.</span>
-            </h1>
+            <h1>Out of bounds</h1>
           </div>
           <p>That page doesn&apos;t exist. It may have moved.</p>
         </div>
-        <Link href="/" className="ink-button">
-          Back to courts
-        </Link>
-        <BallDock />
-        <BallLayer dockId="ball-dock" />
+        <Button variant="primary" size="lg" label="Back to courts" href="/" />
       </main>
+      <SiteFooter />
     </div>
   );
 }

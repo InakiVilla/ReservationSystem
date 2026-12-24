@@ -355,6 +355,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      delete_block: { Args: { p_id: string }; Returns: undefined }
       create_reservation: {
         Args: { p_booking_date: string; p_items: Json; p_payment_ref?: string }
         Returns: {

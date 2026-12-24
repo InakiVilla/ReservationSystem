@@ -7,7 +7,7 @@ vi.mock('@/lib/supabase/server', () => ({
 }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 
-import { createBlock, decideReservation, setPaymentVerified } from '@/app/admin/actions'
+import { adminCancelReservation, createBlock, decideReservation, setPaymentVerified } from '@/app/admin/actions'
 import { checkIn } from '@/app/verify/[token]/actions'
 import { cancelReservation } from '@/app/passes/actions'
 
@@ -28,6 +28,18 @@ describe('expired session', () => {
   })
   test('createBlock asks the admin to sign in again', async () => {
     await expect(createBlock({ facilityId: 'f1', date: '2026-11-23', blockStarts: [], reason: '' })).resolves.toEqual(SIGN_IN)
+  })
+  test('adminCancelReservation asks the admin to sign in again', async () => {
+    await expect(adminCancelReservation('r1')).resolves.toEqual(SIGN_IN)
+  })
+  test('adminCancelReservation explains a booking that already started', async () => {
+    getUser.mockResolvedValue({ data: { user: { id: 'admin' } } })
+    rpc.mockResolvedValue({ error: { message: 'PAST: that time has already started' } })
+    await expect(adminCancelReservation('r1')).resolves.toEqual({
+      ok: false,
+      error: "That booking has already started, so it can't be cancelled.",
+    })
+    expect(rpc).toHaveBeenCalledWith('cancel_reservation', { p_id: 'r1' })
   })
   test('checkIn asks the admin to sign in again', async () => {
     await expect(checkIn('abc')).resolves.toEqual(SIGN_IN)

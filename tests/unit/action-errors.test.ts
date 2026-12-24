@@ -23,6 +23,9 @@ describe('friendlyError', () => {
 
   test('a malformed time range from a crafted request is just outside hours', () => {
     expect(friendlyError({ code: '23514' })).toBe('That time is outside opening hours.')
+    expect(
+      friendlyError({ code: '23514', message: 'new row violates check constraint "reservations_payment_ref_length"' }),
+    ).toBe('That text is too long.')
   })
 
   test('anything else is generic and never leaks the raw error', () => {

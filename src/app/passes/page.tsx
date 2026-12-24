@@ -5,6 +5,8 @@ import { listMyReservations, splitUpcoming } from "@/lib/data/reservations";
 import { siteUrl } from "@/lib/site-url";
 import PassView from "./pass-view";
 
+export const metadata = { title: "Your passes", description: "Your court requests and approved passes with their QR codes.", robots: { index: false } };
+
 export default async function Passes() {
   const user = await requireUser("/passes");
   const { upcoming, history } = splitUpcoming(await listMyReservations(user.id));

@@ -25,7 +25,7 @@ A soft, light dashboard look (pastel tiles, big round corners, one typeface) aro
   - The day strip scrolls sideways (drag with a mouse, swipe, or the arrow button), with a fade where more days wait.
   - Times are rows with a status pill. The send bar appears once a block is picked.
   - "See the court" (`CourtPhotos`): a photo box; a click zooms a print, a second click opens it full screen.
-- **Pass** (`.pass`): the court's tint with its ball inside the card. Pending passes show the approval steps (easyui Stepper). Approved passes hold the QR in a box the visitor opens (easyui PackageBox). "Save pass" exports a flat version of the whole card.
+- **Pass** (`.pass`): the court's tint with its ball inside the card. Pending passes show the approval steps (easyui Stepper). Approved passes show the QR on a plain plate. "Save pass" exports a flat version of the whole card.
 - **Admin desk** (`.admin-shell`): a rounded rail that follows the section in view, stat tiles, the request list as rows (stacked on phones), the courts calendar as hairline rows, the block form with easyui inputs and menus.
 - **Door check** (`.door-page`): the whole screen answers in the court tint, or red with "Not approved".
 
@@ -40,7 +40,7 @@ A soft, light dashboard look (pastel tiles, big round corners, one typeface) aro
 
 ## easyui pieces
 
-Copied into `src/components/ui` by the shadcn CLI and owned here: `lock-input`, `origin-dropdown`, `slide-pagination`, `wave-transition`, `photo-box`, `package-box`, `stepper`. Local edits: `lock-input` (right slot clickable for the show-password button), `photo-box` (`onExpand`, no tiny all-caps label, no Japanese font stack, blue cover), `wave-transition` (ref write moved into an effect), `stepper` (one lint rule off). Their CSS variables are mapped to the site tokens at the end of `shop.css`.
+Copied into `src/components/ui` by the shadcn CLI and owned here: `lock-input`, `origin-dropdown`, `slide-pagination`, `wave-transition`, `photo-box`, `stepper`. Local edits: `lock-input` (right slot clickable for the show-password button), `photo-box` (`onExpand`, no tiny all-caps label, no Japanese font stack, blue cover), `wave-transition` (ref write moved into an effect), `stepper` (one lint rule off). Their CSS variables are mapped to the site tokens at the end of `shop.css`.
 
 ## Not yet
 

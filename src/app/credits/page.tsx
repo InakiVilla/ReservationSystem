@@ -1,5 +1,6 @@
 import Image from "next/image";
 import BrandHeader from "@/components/BrandHeader";
+import SiteFooter from "@/components/shop/SiteFooter";
 
 const photos = [
   { file: "/photos/basketball-blue-court.jpg", title: "Basketball on Blue Indoor Court with Wood Flooring", by: "Reinis Brūzītis", href: "https://www.pexels.com/photo/34688571/", source: "Pexels", license: "Pexels License" },
@@ -14,22 +15,18 @@ const photos = [
   { file: "/photos/soccer-field.jpg", title: "Lines in Grass of Soccer Field", by: "Jan van der Wolf", href: "https://www.pexels.com/photo/lines-in-grass-of-soccer-field-21327105", source: "Pexels", license: "Pexels License" },
 ];
 
-export const metadata = { title: "Photo credits — USP Reservations" };
+export const metadata = { title: "Photo credits", description: "Where the court and ball photos on USP Reservations come from." };
 
 export default function Credits() {
   return (
-    <div className="app-shell app-shell--cream">
+    <div className="shop-page form-page credits-page">
       <BrandHeader />
       <main className="auth-page">
         <div className="page-heading" data-reveal>
           <div>
-            <h1>
-              Photo
-              <br />
-              <span>credits.</span>
-            </h1>
+            <h1>Photo credits</h1>
           </div>
-          <p>Photos are free to use under the Pexels and Unsplash licenses. The sticker art is original to this site.</p>
+          <p>Photos are free to use under the Pexels and Unsplash licenses.</p>
         </div>
         <ul className="credits-list">
           {photos.map((p) => (
@@ -49,6 +46,7 @@ export default function Credits() {
           ))}
         </ul>
       </main>
+      <SiteFooter />
     </div>
   );
 }

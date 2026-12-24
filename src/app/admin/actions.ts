@@ -31,6 +31,24 @@ export async function decideReservation(
   return { ok: true };
 }
 
+/** Staff cancel an approved booking; the database allows admins and frees the block. */
+export async function adminCancelReservation(id: string): Promise<ActionResult> {
+  const supabase = await createClient();
+  if (!(await signedIn(supabase))) return SIGN_IN;
+  const { error } = await supabase.rpc("cancel_reservation", { p_id: id });
+  if (error) {
+    return {
+      ok: false,
+      error: friendlyError(error, {
+        PAST: "That booking has already started, so it can't be cancelled.",
+        BAD_STATE: "This booking can no longer be cancelled.",
+      }),
+    };
+  }
+  refresh();
+  return { ok: true };
+}
+
 /** paid = true marks it verified; false undoes a mistaken verify. */
 export async function setPaymentVerified(id: string, paid: boolean): Promise<ActionResult> {
   const supabase = await createClient();
@@ -65,6 +83,16 @@ export async function createBlock(input: {
     p_reason: input.reason.trim(),
   });
   if (error) return { ok: false, error: friendlyError(error) };
+  refresh();
+  return { ok: true };
+}
+
+/** Undo a maintenance block; the database checks the admin role and writes the audit row. */
+export async function deleteBlock(id: string): Promise<ActionResult> {
+  const supabase = await createClient();
+  if (!(await signedIn(supabase))) return SIGN_IN;
+  const { error } = await supabase.rpc("delete_block", { p_id: id });
+  if (error) return { ok: false, error: friendlyError(error, { BAD_STATE: "That block was already removed." }) };
   refresh();
   return { ok: true };
 }

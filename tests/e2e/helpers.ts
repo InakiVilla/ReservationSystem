@@ -36,7 +36,7 @@ export async function bookBlock(page: Page, opts: { facility: string; date: stri
   // The block's start instant; other pages find the same row by it.
   const time = (await slot.locator('time').getAttribute('datetime'))!
   await slot.click()
-  await page.click('button:has-text("Send request")')
+  await page.getByRole('slider', { name: 'Slide to send request' }).press('End')
   await page.waitForSelector('.sheet--done')
   const code = (await page.locator('.done-code b').innerText()).trim()
   return { code, time }
