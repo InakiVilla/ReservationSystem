@@ -25,6 +25,26 @@ test('the hero intro lands: headline, balls, then the header', async ({ page }) 
   expect(errors).toEqual([])
 })
 
+test('the headline and the count are readable on the poster', async ({ page }) => {
+  await page.goto('/')
+  const ratios = await page.evaluate(() => {
+    const light = (css: string) => {
+      const [r, g, b] = css.match(/[\d.]+/g)!.slice(0, 3).map((v) => {
+        const c = Number(v) / 255
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+      })
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    const poster = light(getComputedStyle(document.querySelector('.hero-court')!).backgroundColor)
+    return ['.hero-court__title', '.hero-court__actions'].map((s) => {
+      const text = light(getComputedStyle(document.querySelector(s)!).color)
+      return (Math.max(text, poster) + 0.05) / (Math.min(text, poster) + 0.05)
+    })
+  })
+  expect(ratios[0]).toBeGreaterThanOrEqual(3) // large text
+  expect(ratios[1]).toBeGreaterThanOrEqual(4.5)
+})
+
 test.describe('before any script has loaded', () => {
   test.use({ javaScriptEnabled: false })
 

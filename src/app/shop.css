@@ -15,6 +15,7 @@
   --ink: #17191f;
   --ink-2: #555c6e;
   --peri: #6a94ea;
+  --poster: #3f68cf; /* deep enough for the gold headline to read on it */
   --seal: #1f1d60;
   --gold: #f8c220;
   --ring: #3552b9;
@@ -69,8 +70,8 @@ body { overflow-x: clip; font-family: var(--ui); font-weight: 500; color: var(--
 .home-page .shop-header { position: fixed; inset: 0 0 auto; }
 
 /* Hero (pinned poster): only its buttons and count live here */
-.hero-court__actions { display: flex; flex-direction: column; gap: 16px; align-items: center; }
-.hero-court__count { margin: 0; font-weight: 700; font-size: 18px; color: var(--ink); }
+.hero-court__actions { display: flex; flex-direction: column; gap: 16px; align-items: center; color: #fff; }
+.hero-court__count { margin: 0; font-weight: 700; font-size: 18px; }
 .hero-court__count b { font-weight: 800; font-size: 24px; }
 .hero-court__buttons { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
 
@@ -523,7 +524,7 @@ html[data-court] .court-aside { background: transparent; }
 @keyframes nudge-right { 0%, 100% { translate: 0 -50%; } 50% { translate: 5px -50%; } }
 
 /* Page loader: the hero's blue with a gold leading edge and a ball spinning in the middle */
-.page-cover { background: var(--peri); border-top: 0; display: grid; place-items: center; }
+.page-cover { background: var(--poster); border-top: 0; display: grid; place-items: center; }
 .page-cover__ball { width: clamp(96px, 14vw, 160px); height: auto; filter: drop-shadow(0 18px 24px rgba(23, 33, 90, .25)); }
 @media (prefers-reduced-motion: no-preference) { .page-cover__ball { animation: cover-spin 1s linear infinite; } }
 @keyframes cover-spin { to { rotate: 360deg; } }

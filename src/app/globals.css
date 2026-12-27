@@ -220,7 +220,7 @@ button.schedule-slot { border: 0; border-right: 1px solid var(--line); border-bo
 .mobile-sheet nav { display: grid; gap: 4px; }
 .mobile-sheet a, .mobile-sheet button { display: block; width: 100%; padding: 12px 10px; border-radius: 10px; background: none; border: 0; color: var(--text-1); font: 600 16px var(--font-ui), sans-serif; text-align: left; text-decoration: none; cursor: pointer; }
 .mobile-sheet a:hover, .mobile-sheet button:hover { background: var(--surface-raised); }
-.hero-court { --hero-bg: #6a94ea; --hero-gold: #f8c220; --u: min(1vw, 1.42vh);  --side: calc((100% - var(--u) * 100) / 2);  position: relative; min-height: max(100svh, 620px); overflow: hidden; background: var(--hero-bg); display: grid; place-items: center; isolation: isolate; }
+.hero-court { --hero-bg: var(--poster); --hero-gold: #f8c220; --u: min(1vw, 1.42vh);  --side: calc((100% - var(--u) * 100) / 2);  position: relative; min-height: max(100svh, 620px); overflow: hidden; background: var(--hero-bg); display: grid; place-items: center; isolation: isolate; }
 .hero-court__content { position: relative; z-index: 2; text-align: center; padding: 0 16px; margin-top: calc(var(--u) * 16); }
 .hero-court__title { margin: 0; color: var(--hero-gold); font: 800 max(40px, calc(var(--u) * 10.5))/1.2 var(--font-display), sans-serif; letter-spacing: -.035em; }
 .hero-court__actions { margin-top: clamp(20px, 3vw, 40px); }

@@ -16,7 +16,7 @@ export default function OpengraphImage() {
           flexDirection: "column",
           justifyContent: "center",
           padding: 96,
-          background: "#6a94ea",
+          background: "#3f68cf",
           color: "#17191f",
         }}
       >

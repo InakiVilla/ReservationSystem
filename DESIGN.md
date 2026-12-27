@@ -11,7 +11,7 @@ A soft, light dashboard look (pastel tiles, big round corners, one typeface) aro
 - **Page**: a periwinkle-to-mint ground (`#d9e5fb` to `#e2efea`). Tiles are `#f3f6fd` with 28px corners (18px inside), no borders, no drop shadows. Hairlines are `#d6dff1`.
 - **Ink**: `#17191f` for text and the one dark accent (selected day, send bar, active nav item, the main hero button). Secondary text `#555c6e`.
 - **Court tints**: basketball `#c8d8fb`, volleyball `#d3e7e0`, pickleball `#f3e4bd`, football `#24272f` (white text). Used only where they mean "this court": the home tiles, the booking page (page, header and aside all take the tint), the pass and the door check.
-- **Hero**: the blue poster `#6a94ea` with the gold headline `#f8c220` stays as it was. The page loader uses the same blue.
+- **Hero**: the blue poster `#3f68cf` (`--poster`) with the gold headline `#f8c220` and white count. It was `#6a94ea` until December 2026, too light to read the gold on. The page loader and the link preview image use the same blue.
 - **Type**: Plus Jakarta Sans for every word, the hero headline included. Headings 600 to 700 with slight negative tracking. The readability test bans all-caps and text under 14px, and paragraphs under 16px.
 - **Layout**: one container, `.wrap` (1240px plus gutters), and one section-head shape (title left, short note right).
 - **Controls**: Astryx on the `usp` theme: Plus Jakarta Sans, round corners, pill buttons at weight 600, pale periwinkle accent `#9fb8f6` with dark labels, light mode only. Change the theme with `npx astryx experimental theme editor set usp ...`, never by hand.
