@@ -336,7 +336,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      cancel_reservation: { Args: { p_id: string }; Returns: undefined }
+      cancel_reservation: {
+        Args: { p_id: string; p_note?: string }
+        Returns: undefined
+      }
       check_in: { Args: { p_token: string }; Returns: string }
       create_block: {
         Args: {
@@ -383,6 +386,7 @@ export type Database = {
         }[]
       }
       is_admin: { Args: never; Returns: boolean }
+      undo_check_in: { Args: { p_id: string }; Returns: undefined }
       unverify_payment: { Args: { p_id: string }; Returns: undefined }
       verify_payment: { Args: { p_id: string }; Returns: undefined }
     }

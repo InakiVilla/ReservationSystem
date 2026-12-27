@@ -36,6 +36,9 @@ export async function proxy(request: NextRequest) {
   } = await supabase.auth.getUser()
 
   const { pathname, search } = request.nextUrl
+  // A form sent after the session ran out must reach its action, which answers "Please sign in again." A redirect
+  // here would come back to the page as a failed request, with no reason. Every action checks the user itself.
+  if (request.method === 'POST' && request.headers.has('next-action')) return response
   const needsSignIn = PROTECTED.some((p) => pathname === p || pathname.startsWith(`${p}/`))
   if (!user && needsSignIn) {
     const url = request.nextUrl.clone()

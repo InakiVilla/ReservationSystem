@@ -7,7 +7,7 @@ vi.mock('@/lib/supabase/server', () => ({
 }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 
-import { adminCancelReservation, createBlock, decideReservation, setPaymentVerified } from '@/app/admin/actions'
+import { adminCancelReservation, createBlock, undoCheckIn, decideReservation, setPaymentVerified } from '@/app/admin/actions'
 import { checkIn } from '@/app/verify/[token]/actions'
 import { cancelReservation } from '@/app/passes/actions'
 
@@ -40,6 +40,19 @@ describe('expired session', () => {
       error: "That booking has already started, so it can't be cancelled.",
     })
     expect(rpc).toHaveBeenCalledWith('cancel_reservation', { p_id: 'r1' })
+  })
+  test('adminCancelReservation passes the reason on, for the student to read', async () => {
+    getUser.mockResolvedValue({ data: { user: { id: 'admin' } } })
+    rpc.mockResolvedValue({ error: null })
+    await expect(adminCancelReservation('r1', ' Court flooded ')).resolves.toEqual({ ok: true })
+    expect(rpc).toHaveBeenCalledWith('cancel_reservation', { p_id: 'r1', p_note: 'Court flooded' })
+  })
+  test('undoCheckIn asks the admin to sign in again, then calls the database', async () => {
+    await expect(undoCheckIn('r1')).resolves.toEqual(SIGN_IN)
+    getUser.mockResolvedValue({ data: { user: { id: 'admin' } } })
+    rpc.mockResolvedValue({ error: null })
+    await expect(undoCheckIn('r1')).resolves.toEqual({ ok: true })
+    expect(rpc).toHaveBeenCalledWith('undo_check_in', { p_id: 'r1' })
   })
   test('checkIn asks the admin to sign in again', async () => {
     await expect(checkIn('abc')).resolves.toEqual(SIGN_IN)
@@ -130,7 +143,7 @@ describe('database error copy', () => {
     fail('BAD_STATE: only pending requests can be decided')
     await expect(decideReservation('r1', 'approved')).resolves.toEqual({
       ok: false,
-      error: 'That request was already handled. Refresh to see it.',
+      error: 'That request was already handled. The list is up to date now.',
     })
   })
   test('setPaymentVerified: NOT_ALLOWED', async () => {

@@ -7,7 +7,7 @@ import { useGSAP } from "@gsap/react";
 import { ArrowRight } from "lucide-react";
 import { gsap, MOTION_OK } from "@/components/motion/gsap";
 import { bookingCut, courtLayer, fullScreen, takeLeftCourt } from "@/components/motion/court-grow";
-import type { CardSummary, FacilityGroup } from "@/lib/facility-summary";
+import { openLabel, type CardSummary, type FacilityGroup } from "@/lib/facility-summary";
 import { useSessionUser } from "@/components/session-provider";
 
 const CUT: Record<FacilityGroup, string> = {
@@ -130,11 +130,11 @@ export default function CourtWall({ cards }: { cards: CardSummary[] }) {
             href={card.href}
             data-own-motion={user ? true : undefined}
             onClick={(e) => grow(e, card.href!)}
-            aria-label={`${TITLE[card.group]}, ${open === 1 ? "1 block" : `${open} blocks`} open today. Book`}
+            aria-label={`${TITLE[card.group]}, ${openLabel(open, card.overToday)}. Book`}
           >
             {inner}
             <span className="panel__bar">
-              {open > 0 ? <span><b>{open}</b>open today</span> : <span>Full today</span>}
+              {open > 0 ? <span><b>{open}</b>open today</span> : <span>{openLabel(open, card.overToday)}</span>}
               <ArrowRight className="icon" strokeWidth={2.4} aria-hidden="true" />
             </span>
           </Link>

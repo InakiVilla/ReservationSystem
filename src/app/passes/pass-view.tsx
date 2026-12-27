@@ -1,11 +1,12 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState, useSyncExternalStore, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toPng } from "html-to-image";
 import { toast } from "sonner";
 import { AlertDialog } from "@astryxdesign/core/AlertDialog";
+import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
 import BrandHeader from "@/components/BrandHeader";
 import Pager from "@/components/Pager";
@@ -15,11 +16,13 @@ import SiteFooter from "@/components/shop/SiteFooter";
 import seal from "@/assets/web/uspf-seal.png";
 import { useSessionUser } from "@/components/session-provider";
 import { calendarEvents, googleCalendarUrl } from "@/lib/calendar";
-import { timeRangeLabel } from "@/lib/format";
+import { noAnswer } from "@/lib/action-errors";
+import { formatPhp, timeRangeLabel } from "@/lib/format";
 import { useLiveReservations } from "@/lib/live-reservations";
 import { TZ } from "@/lib/time";
 import type { FacilityGroup } from "@/lib/facility-summary";
-import type { ReservationStatus, ReservationView } from "@/lib/reservation-view";
+import { markSeen, readSeen } from "@/lib/seen-notices";
+import { courtTimes, holdUntil, needsNotice, type ReservationStatus, type ReservationView } from "@/lib/reservation-view";
 import { cancelReservation } from "./actions";
 
 const PAGE_SIZE = 10;
@@ -32,7 +35,7 @@ const STATUS: Record<ReservationStatus, { label: string; tone: "ok" | "wait" | "
   cancelled: { label: "Cancelled", tone: "off" },
 };
 const HEADLINE: Record<ReservationStatus, [string, string]> = {
-  pending: ["Request sent", "Staff review requests, usually the same day. Your QR code shows up here once it's approved."],
+  pending: ["Request sent", ""], // see waitingText: it names the deadline
   approved: ["You're booked", "Show this at the door. Staff scan the QR code to check you in."],
   completed: ["Checked in", "Have a good game."],
   rejected: ["Not approved", "Staff could not approve this request. Pick another block."],
@@ -54,6 +57,28 @@ const courtName = (r: ReservationView) => {
 const time = new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit", hour12: true });
 const longDay = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" });
 const shortDay = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
+const neverChanges = () => () => {};
+const deadline = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, weekday: "short", day: "numeric", month: "short" });
+/** "Pickleball Court 2" -> "Court 2" */
+const shortCourt = (name: string) => name.replace(/^.* (?=\d+$)/, "Court ");
+/** Times only for one court; "Court 1: 9:00 AM–1:00 PM" lines when a booking spans several. */
+const timeLines = (r: ReservationView) => {
+  const courts = courtTimes(r.items);
+  return courts.length === 1 ? [courts[0].times] : courts.map((c) => `${shortCourt(c.court)}: ${c.times}`);
+};
+/** Matches expire_pending: undecided after 48 hours, or once it starts, the request is cancelled. */
+const waitingText = (r: ReservationView) => {
+  const at = new Date(holdUntil(r));
+  const by = `${deadline.format(at)}, ${time.format(at)}`;
+  if (r.totalPhp > 0 && r.paymentStatus === "unpaid")
+    return `Pay ${formatPhp(r.totalPhp)} at the facility desk before ${by}, or the request is cancelled. Staff approve it after they see the payment.`;
+  return `Staff review requests, usually the same day. Your QR code shows up here once it's approved. If that hasn't happened by ${by}, the request is cancelled and you can book again.`;
+};
+/** Staff's own words, or what happened when nobody answered in time (the scheduler writes "Expired: ..."). */
+const endedBecause = (r: ReservationView) =>
+  !r.decisionNote ? null : r.decisionNote.startsWith("Expired:") ? "Not approved in time, so it was cancelled." : `Staff: ${/[.!?]$/.test(r.decisionNote) ? r.decisionNote : `${r.decisionNote}.`}`;
+const refundText = (r: ReservationView) =>
+  r.paymentStatus === "verified" && r.totalPhp > 0 ? `You paid ${formatPhp(r.totalPhp)}. Ask the facility desk about your refund.` : null;
 const dayOf = (iso: string, f: Intl.DateTimeFormat) => f.format(new Date(`${iso}T00:00:00Z`));
 
 /** Where a pending request stands: sent, payment checked (paid courts), staff approval, pass ready. */
@@ -89,6 +114,7 @@ export default function PassView({ upcoming, history, qrImages }: { upcoming: Re
   const [activeId, setActiveId] = useState(upcoming[0]?.id);
   const [page, setPage] = useState(1);
   const [confirming, setConfirming] = useState(false);
+  const [now] = useState(() => new Date());
   const passRef = useRef<HTMLElement>(null);
   useLiveReservations(({ row }) => {
     const before = upcoming.find((r) => r.id === row.id);
@@ -98,6 +124,10 @@ export default function PassView({ upcoming, history, qrImages }: { upcoming: Re
 
   const active = upcoming.find((r) => r.id === activeId) ?? upcoming[0];
   const all = [...upcoming, ...history];
+  // Closed notices are remembered on this device, which the server can't see: so notices only show in the browser.
+  const inBrowser = useSyncExternalStore(neverChanges, () => true, () => false);
+  const [seen] = useState<string[]>(() => (typeof window === "undefined" ? [] : readSeen(window.localStorage)));
+  const notices = inBrowser ? history.filter((r) => needsNotice(r, now) && !seen.includes(r.id)) : [];
   const totalPages = Math.max(1, Math.ceil(all.length / PAGE_SIZE));
   const rows = all.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
@@ -120,7 +150,7 @@ export default function PassView({ upcoming, history, qrImages }: { upcoming: Re
   const cancel = () => {
     if (!active) return;
     startTransition(async () => {
-      const res = await cancelReservation(active.id);
+      const res = await cancelReservation(active.id).catch(noAnswer);
       setConfirming(false);
       if (res.ok) {
         toast("Booking cancelled. The block is open for others again.");
@@ -142,17 +172,33 @@ export default function PassView({ upcoming, history, qrImages }: { upcoming: Re
           <h1 className="display">My bookings</h1>
         </div>
 
+        {notices.length > 0 && (
+          <div className="mine-notices">
+            {notices.map((r) => (
+              <Banner
+                key={r.id}
+                status="warning"
+                title={`${courtName(r)}, ${dayOf(r.bookingDate, shortDay)}: ${r.status === "rejected" ? "request declined" : "booking cancelled"}`}
+                description={[timeLines(r).join(", ") + ".", endedBecause(r), refundText(r)].filter(Boolean).join(" ")}
+                isDismissable
+                dismissLabel="Close this notice"
+                onDismiss={() => markSeen(window.localStorage, r.id)}
+              />
+            ))}
+          </div>
+        )}
+
         {!active || !first || !group ? (
           <section className="mine-empty" aria-labelledby="none-title">
             <h2 id="none-title" className="display">No upcoming bookings</h2>
-            <p>Pick a court and send your first request. Your pass shows up here.</p>
+            <p>Pick a court and send {all.length > 0 ? "a new" : "your first"} request. Your pass shows up here.</p>
             <Button variant="primary" size="lg" label="Find a court" href="/#courts" as={Link} />
           </section>
         ) : (
           <section className="mine-pass" aria-labelledby="pass-state">
             <div className="pass-intro">
               <h2 id="pass-state" className="display">{HEADLINE[active.status][0]}</h2>
-              <p>{HEADLINE[active.status][1]}</p>
+              <p>{active.status === "pending" ? waitingText(active) : HEADLINE[active.status][1]}</p>
             </div>
             <article className="pass" data-court={group} data-status={active.status} ref={passRef} aria-label={`Court pass ${active.code}`}>
               <p className="pass__top">
@@ -170,10 +216,10 @@ export default function PassView({ upcoming, history, qrImages }: { upcoming: Re
                 </span>
               </p>
               <dl className="pass__facts">
-                <div><dt>Place</dt><dd>{first.location}</dd></div>
+                <div><dt>Place</dt><dd>{[...new Set(active.items.map((i) => i.location))].join(", ")}</dd></div>
                 {user && <div><dt>Booked by</dt><dd>{user.fullName}</dd></div>}
                 <div><dt>Booking</dt><dd>{active.code}</dd></div>
-                {active.items.length > 1 && <div><dt>Blocks</dt><dd>{active.items.map((i) => i.label).join(", ")}</dd></div>}
+                {active.items.length > 1 && <div><dt>{courtTimes(active.items).length > 1 ? "Courts" : "Times"}</dt><dd>{timeLines(active).map((line) => <span key={line} className="line">{line}</span>)}</dd></div>}
               </dl>
               {active.status === "approved" && qrImages[active.id] ? (
                 <div className="plate">
@@ -194,7 +240,7 @@ export default function PassView({ upcoming, history, qrImages }: { upcoming: Re
                   <OriginDropdown className="pick-menu" trigger={<span>Add to calendar</span>} items={calendarItems(active)} />
                 </>
               )}
-              {(active.status === "pending" || active.status === "approved") && (
+              {(active.status === "pending" || active.status === "approved") && new Date(first.start) > now && (
                 <Button variant="ghost" size="lg" label="Cancel booking" isDisabled={pending} onClick={() => setConfirming(true)} />
               )}
             </div>
@@ -202,7 +248,7 @@ export default function PassView({ upcoming, history, qrImages }: { upcoming: Re
               isOpen={confirming}
               onOpenChange={setConfirming}
               title={`Cancel ${active.code}?`}
-              description="The block opens for others again. You can't undo this."
+              description={["The block opens for others again. You can't undo this.", refundText(active)].filter(Boolean).join(" ")}
               actionLabel="Cancel booking"
               cancelLabel="Keep it"
               onAction={cancel}
@@ -227,9 +273,9 @@ export default function PassView({ upcoming, history, qrImages }: { upcoming: Re
                     <div>
                       <b>{courtName(r)}</b>
                       <span>{r.code}</span>
-                      {r.decisionNote && (r.status === "rejected" || r.status === "cancelled") && <span className="row__note">Staff: {r.decisionNote}</span>}
+                      {(r.status === "rejected" || r.status === "cancelled") && [endedBecause(r), refundText(r)].map((t) => t && <span key={t} className="row__note">{t}</span>)}
                     </div>
-                    <div><b>{dayOf(r.bookingDate, shortDay)}</b><span>{r.items.map((i) => i.label).join(", ")}</span></div>
+                    <div><b>{dayOf(r.bookingDate, shortDay)}</b>{timeLines(r).map((line) => <span key={line} className="line">{line}</span>)}</div>
                     <span className={`status status--${STATUS[r.status].tone}`}>{STATUS[r.status].label}</span>
                     {selectable && r.id !== active?.id ? (
                       <Button

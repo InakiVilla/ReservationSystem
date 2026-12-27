@@ -6,31 +6,35 @@ import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
 import { HStack, Layout, LayoutContent, LayoutFooter } from "@astryxdesign/core/Layout";
 import { TextArea } from "@astryxdesign/core/TextArea";
 
-/** Replaces window.prompt: the note is shown to the requester on My bookings. */
-export default function RejectDialog({
-  code,
+/** Staff turn a request down, or cancel a booking, with a note the requester reads on My bookings. */
+export default function NoteDialog({
+  title,
+  subtitle,
+  actionLabel,
   isOpen,
   isLoading,
   onClose,
-  onReject,
+  onSubmit,
 }: {
-  code: string;
+  title: string;
+  subtitle: string;
+  actionLabel: string;
   isOpen: boolean;
   isLoading: boolean;
   onClose: () => void;
-  onReject: (note: string) => void;
+  onSubmit: (note: string) => void;
 }) {
   const [note, setNote] = useState("");
 
   return (
     <Dialog isOpen={isOpen} onOpenChange={(open) => !open && onClose()} purpose="form" width={480}>
       <Layout
-        header={<DialogHeader title={`Reject ${code}?`} subtitle="The block opens for others again." onOpenChange={() => onClose()} />}
+        header={<DialogHeader title={title} subtitle={subtitle} onOpenChange={() => onClose()} />}
         content={
           <LayoutContent>
             <TextArea
               label="Note for the requester"
-              description="Optional. They see it next to the booking."
+              description="Optional. They read it in My bookings."
               value={note}
               onChange={setNote}
               maxLength={500}
@@ -43,7 +47,7 @@ export default function RejectDialog({
           <LayoutFooter>
             <HStack gap={2} hAlign="end">
               <Button label="Keep it" variant="secondary" onClick={onClose} />
-              <Button label="Reject request" variant="destructive" isLoading={isLoading} onClick={() => onReject(note.trim())} />
+              <Button label={actionLabel} variant="destructive" isLoading={isLoading} onClick={() => onSubmit(note.trim())} />
             </HStack>
           </LayoutFooter>
         }

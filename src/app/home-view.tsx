@@ -49,7 +49,7 @@ export default function HomeView({ cards, isOffline, todayLabel }: { cards: Card
           </div>
           <div className="notes">
             <div><h3>Staff approve every request</h3><p>You send a request for a block. Campus staff approve it, usually the same day.</p></div>
-            <div><h3>Pay at the facility desk</h3><p>If your court has a fee, pay before your block. Staff approve after they see the payment.</p></div>
+            <div><h3>Pay at the facility desk</h3><p>If your court has a fee, pay within 48 hours of your request, and before your block. Staff approve after they see the payment.</p></div>
             <div><h3>Your pass gets you in</h3><p>Once approved, your booking becomes a pass with a QR code. Staff scan it at the door.</p></div>
           </div>
           </div>

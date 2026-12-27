@@ -21,7 +21,7 @@ test('a student books a block, then another student sees it held', async ({ page
 
   await page.goto('/passes')
   await expect(page.locator('.pass-intro')).toContainText('Request sent')
-  await expect(page.locator('.pass-intro')).toContainText(/review/i)
+  await expect(page.locator('.pass-intro')).toContainText(/Pay ₱180.*at the facility desk before/)
 
   const other = await browser.newContext()
   const otherPage = await other.newPage()

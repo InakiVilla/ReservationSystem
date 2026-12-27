@@ -22,3 +22,18 @@ export function openPicks(
   }
   return result;
 }
+
+/** Picks whose block is on this day's list but no longer open, so the form can say which ones it let go. */
+export function closedPicks(
+  picked: Record<string, string[]>,
+  availability: AvailabilityRow[],
+): { facilityId: string; start: string }[] {
+  const closed = new Set(
+    availability
+      .filter((r) => r.state !== "open" && r.block_start)
+      .map((r) => `${r.facility_id}|${new Date(r.block_start!).getTime()}`),
+  );
+  return Object.entries(picked).flatMap(([facilityId, picks]) =>
+    picks.filter((start) => closed.has(`${facilityId}|${new Date(start).getTime()}`)).map((start) => ({ facilityId, start })),
+  );
+}

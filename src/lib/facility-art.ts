@@ -26,6 +26,7 @@ export const offlineCards: CardSummary[] = (["basketball", "volleyball", "pickle
   location: groupDetail[group].type,
   rateLabel: "",
   openToday: 0,
+  overToday: false,
   bookable: false,
   href: null,
 }));

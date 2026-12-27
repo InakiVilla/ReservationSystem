@@ -21,6 +21,8 @@ export type CardSummary = {
   location: string;
   rateLabel: string;
   openToday: number;
+  /** Every block today has started: "full" would be wrong. */
+  overToday: boolean;
   bookable: boolean;
   href: string | null;
 };
@@ -48,6 +50,7 @@ export function summarizeForCards(facilities: FacilityRow[], rows: AvailabilityR
         location: first.location,
         rateLabel: rateLabel(first.rate_php),
         openToday: rows.filter((r) => ids.has(r.facility_id) && r.state === "open").length,
+        overToday: dayOver(rows, ids),
         bookable,
         href: bookable ? `/booking?facility=${group}` : null,
       },
@@ -55,7 +58,14 @@ export function summarizeForCards(facilities: FacilityRow[], rows: AvailabilityR
   });
 }
 
-export function openLabel(openToday: number): string {
-  if (openToday === 0) return "Full today";
-  return openToday === 1 ? "1 open slot" : `${openToday} open slots`;
+/** True once every block of these courts has started. */
+export function dayOver(rows: AvailabilityRow[], facilityIds: Iterable<string>): boolean {
+  const ids = new Set(facilityIds);
+  const blocks = rows.filter((r) => ids.has(r.facility_id) && r.block_start);
+  return blocks.length > 0 && blocks.every((r) => r.state === "past");
+}
+
+export function openLabel(openToday: number, overToday: boolean): string {
+  if (openToday > 0) return `${openToday} open today`;
+  return overToday ? "Done for today" : "Full today";
 }

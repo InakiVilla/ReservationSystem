@@ -26,6 +26,7 @@ export default function AuthForm({ mode, next, allowedDomain }: { mode: "login" 
   const touch = (field: keyof typeof touched) => () => setTouched((t) => ({ ...t, [field]: true }));
   const nameError = touched.fullName ? checkName(fullName) : null;
   const emailError = touched.email ? checkEmail(email, isLogin ? undefined : allowedDomain) : null;
+  const serverError = (field: NonNullable<AuthState["field"]>) => ((state.field ?? "password") === field ? state.error : undefined);
   // Sign-in only needs a password; the length rule is for new accounts.
   const passwordError = touched.password && !isLogin ? checkPassword(password) : null;
 
@@ -45,9 +46,9 @@ export default function AuthForm({ mode, next, allowedDomain }: { mode: "login" 
       <form action={action} className="auth-card">
         <input type="hidden" name="next" value={next} />
         {!isLogin && (
-          <LockInput label="Full name" name="fullName" autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} onBlur={touch("fullName")} error={nameError ?? undefined} required />
+          <LockInput label="Full name" name="fullName" autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} onBlur={touch("fullName")} error={nameError ?? serverError("fullName")} required />
         )}
-        <LockInput label="Email" type="email" name="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} onBlur={touch("email")} error={emailError ?? undefined} required />
+        <LockInput label="Email" type="email" name="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} onBlur={touch("email")} error={emailError ?? serverError("email")} required />
         <LockInput
           label="Password"
           type={showPassword ? "text" : "password"}
@@ -62,7 +63,7 @@ export default function AuthForm({ mode, next, allowedDomain }: { mode: "login" 
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           onBlur={touch("password")}
-          error={passwordError ?? state.error}
+          error={passwordError ?? serverError("password")}
           required
         />
         {state.notice && (
