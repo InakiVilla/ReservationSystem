@@ -10,7 +10,7 @@ type Message = string | ((detail: string) => string);
 export const ERROR_TEXT: Record<ErrorCode, Message> = {
   NOT_SIGNED_IN: "Please sign in again.",
   NOT_ALLOWED: "Only facility staff can do that.",
-  BAD_STATE: "That request was already handled. Refresh to see it.",
+  BAD_STATE: "That request was already handled. The list is up to date now.",
   EMPTY: "Pick at least one block.",
   OUT_OF_WINDOW: "You can book up to 14 days ahead.",
   TOO_MANY_PENDING: "You have 6 blocks waiting for a decision. Wait before booking more.",
@@ -23,6 +23,9 @@ export const ERROR_TEXT: Record<ErrorCode, Message> = {
 };
 
 export const GENERIC = "Something went wrong. Try again.";
+/** The answer never arrived (signal lost, or the site is unreachable), so it may or may not have gone through. */
+export const NO_ANSWER = "Lost the connection. Check your signal, then try again.";
+export const noAnswer = () => ({ ok: false as const, error: NO_ANSWER });
 export const SIGN_IN = { ok: false as const, error: "Please sign in again." };
 
 /** Turns a Postgres error into text that is safe to show. Unknown errors never leak. */

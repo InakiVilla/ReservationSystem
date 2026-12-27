@@ -31,11 +31,11 @@ export async function decideReservation(
   return { ok: true };
 }
 
-/** Staff cancel an approved booking; the database allows admins and frees the block. */
-export async function adminCancelReservation(id: string): Promise<ActionResult> {
+/** Staff cancel an approved booking; the database allows admins, frees the block and keeps the reason for the student. */
+export async function adminCancelReservation(id: string, reason?: string): Promise<ActionResult> {
   const supabase = await createClient();
   if (!(await signedIn(supabase))) return SIGN_IN;
-  const { error } = await supabase.rpc("cancel_reservation", { p_id: id });
+  const { error } = await supabase.rpc("cancel_reservation", { p_id: id, p_note: reason?.trim() || undefined });
   if (error) {
     return {
       ok: false,
@@ -45,6 +45,16 @@ export async function adminCancelReservation(id: string): Promise<ActionResult> 
       }),
     };
   }
+  refresh();
+  return { ok: true };
+}
+
+/** Someone scanned the wrong pass: the booking goes back to approved and its code works again. */
+export async function undoCheckIn(id: string): Promise<ActionResult> {
+  const supabase = await createClient();
+  if (!(await signedIn(supabase))) return SIGN_IN;
+  const { error } = await supabase.rpc("undo_check_in", { p_id: id });
+  if (error) return { ok: false, error: friendlyError(error, { BAD_STATE: "Only a check-in from today can be undone." }) };
   refresh();
   return { ok: true };
 }

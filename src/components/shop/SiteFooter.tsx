@@ -1,4 +1,5 @@
 import Link from "next/link";
+import FooterAccount from "./FooterAccount";
 
 const COURTS = [
   { name: "Basketball", href: "/booking?facility=basketball" },
@@ -28,8 +29,7 @@ export default function SiteFooter() {
           <h2 id="foot-you">Bookings</h2>
           <ul>
             <li><Link href="/passes">My bookings</Link></li>
-            <li><Link href="/account">Account</Link></li>
-            <li><Link href="/login">Sign in</Link></li>
+            <li><FooterAccount /></li>
             <li><Link href="/#hours-title">Opening hours</Link></li>
           </ul>
         </nav>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -19,10 +19,13 @@ import { gsap, MOTION_OK } from "@/components/motion/gsap";
 import { clearGrow, markLeftCourt } from "@/components/motion/court-grow";
 import type { AvailabilityRow, FacilityGroup, FacilityRow } from "@/lib/facility-summary";
 import { formatPhp } from "@/lib/format";
+import { readDraft, saveDraft } from "@/lib/booking-draft";
+import { limitReached, type HeldBlocks } from "@/lib/booking-limits";
 import { closedPicks, openPicks } from "@/lib/booking-picks";
+import { checkGcashRef } from "@/lib/payment";
 import { useLiveAvailability } from "@/lib/live-availability";
 import { priceQuote, type UserRole } from "@/lib/pricing";
-import { GENERIC } from "@/lib/action-errors";
+import { SIGN_IN } from "@/lib/action-errors";
 import { TZ, type BookingDate } from "@/lib/time";
 import { submitReservation } from "./actions";
 
@@ -48,10 +51,18 @@ const WAVE: Record<FacilityGroup, [string, string, string]> = {
 };
 const DISCOUNT_LABEL: Partial<Record<UserRole, string>> = { staff: "Staff rate", board: "Board", admin: "Facility desk" };
 
+const neverChanges = () => () => {};
+
+/** "Pickleball Court 2" -> "Court 2" */
+const shortCourt = (name: string) => name.replace(/^.* (?=\d+$)/, "Court ");
+
 const hm = new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit", hour12: true });
 const clock = (iso: string) => hm.format(new Date(iso)).split(" ") as [string, string];
 
-type Receipt = { code: string; total: number };
+/** The request may have arrived even though the answer didn't, so the page can't promise either way. */
+const SEND_LOST = "Lost the connection. Your picks are saved. Check My bookings before you send again.";
+
+type Receipt = { code: string; total: number; byDesk: boolean };
 
 export default function BookingFlow({
   role,
@@ -60,6 +71,9 @@ export default function BookingFlow({
   initialGroup,
   facilities,
   availability: initialAvailability,
+  held,
+  userId,
+  gcashQr,
 }: {
   role: UserRole;
   dates: BookingDate[];
@@ -67,6 +81,10 @@ export default function BookingFlow({
   initialGroup: FacilityGroup;
   facilities: FacilityRow[];
   availability: AvailabilityRow[];
+  held: HeldBlocks;
+  userId: string;
+  /** Path of the school's GCash QR image. Without one, GCash is shown but can't be chosen. */
+  gcashQr: string | null;
 }) {
   const router = useRouter();
   const root = useRef<HTMLElement>(null);
@@ -76,12 +94,25 @@ export default function BookingFlow({
   const [courtId, setCourtId] = useState<string>(courts[0]?.id ?? "");
   // facility id -> picked block start times (ISO); picks someone else has since taken drop out.
   const [picked, setPicked] = useState<Record<string, string[]>>({});
+  /** Every change to the picks goes through here, so the copy in this tab never falls behind. */
+  const pick = (next: Record<string, string[]>, date = dateIso) => {
+    setPicked(next);
+    saveDraft(window.sessionStorage, { userId, group: initialGroup, date }, next);
+  };
+  // After a reload, or signing in again: the picks from before. The server can't know them, so only once in the browser.
+  const inBrowser = useSyncExternalStore(neverChanges, () => true, () => false);
+  const [restored, setRestored] = useState(false);
+  if (inBrowser && !restored) {
+    setRestored(true);
+    setPicked(readDraft(window.sessionStorage, { userId, group: initialGroup, date: dateIso }));
+  }
   const [payMethod, setPayMethod] = useState<"desk" | "gcash">("desk");
   const [paymentRef, setPaymentRef] = useState("");
+  const refInput = useRef<HTMLInputElement>(null);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const timeLabel = (facilityId: string, start: string) => {
     const name = facilities.find((f) => f.id === facilityId)?.name ?? "";
-    return `${clock(start).join(" ")}${group === "pickleball" ? ` (${name.replace(/^.* /, "Court ")})` : ""}`;
+    return `${clock(start).join(" ")}${group === "pickleball" ? ` (${shortCourt(name)})` : ""}`;
   };
   const availability = useLiveAvailability(initialAvailability, dateIso, !!sending || !!receipt, (before, after) => {
     // A picked block closed while this page was open: let go of the pick, and say so.
@@ -90,7 +121,7 @@ export default function BookingFlow({
     const times = closed.map((c) => timeLabel(c.facilityId, c.start)).join(", ");
     toast.error(`${times} ${closed.length === 1 ? "is" : "are"} no longer open. Pick another time.`);
     const gone = new Set(closed.map((c) => `${c.facilityId}|${c.start}`));
-    setPicked((prev) => Object.fromEntries(Object.entries(prev).map(([id, picks]) => [id, picks.filter((start) => !gone.has(`${id}|${start}`))])));
+    pick(Object.fromEntries(Object.entries(picked).map(([id, picks]) => [id, picks.filter((start) => !gone.has(`${id}|${start}`))])));
   });
   const selections = openPicks(picked, availability);
   const sendRef = useRef<HTMLDivElement>(null);
@@ -221,13 +252,13 @@ export default function BookingFlow({
   const changeDate = (iso: string) => {
     if (iso === dateIso) return;
     const previous = { picked: selections, dateIso };
-    setPicked({});
+    pick({}, iso);
     if (blocks > 0)
       toast("Your picks were cleared for the new day.", {
         action: {
           label: "Undo",
           onClick: () => {
-            setPicked(previous.picked);
+            pick(previous.picked, previous.dateIso);
             router.replace(`/booking?facility=${group}&date=${previous.dateIso}`, { scroll: false });
           },
         },
@@ -237,8 +268,9 @@ export default function BookingFlow({
 
   const toggle = (start: string, on: boolean) => {
     if (!court) return;
+    if (on && limit) return void toast.error(limit); // said now, not after sending
     const next = on ? [...currentPicks, start] : currentPicks.filter((s) => s !== start);
-    setPicked((prev) => ({ ...prev, [court.id]: next }));
+    pick({ ...selections, [court.id]: next });
   };
 
   /** Rejects when the request fails, so the slider springs back. */
@@ -247,16 +279,25 @@ export default function BookingFlow({
     setSending(by);
     toast.dismiss(); // the slide ends over the toast, and hovering would keep an old error open
     // A desk payment has no reference; the desk marks it paid when the money arrives.
-    const res = await submitReservation({ bookingDate: dateIso, items: payload, paymentRef: paid && payMethod === "gcash" ? paymentRef : undefined })
-      .catch(() => ({ ok: false as const, error: GENERIC }));
+    const res = await submitReservation({ bookingDate: dateIso, items: payload, paymentRef: byGcash ? paymentRef : undefined }).catch(() => null);
     setSending(null);
+    if (!res) {
+      // No refresh here: with no connection it would swap this page for the browser's error page.
+      toast.error(SEND_LOST, { duration: 10_000 });
+      throw new Error(SEND_LOST);
+    }
     if (!res.ok) {
-      toast.error(res.error);
-      router.refresh();
+      if (res.error === SIGN_IN.error) {
+        toast.error("Please sign in again. Your picks are saved.");
+        router.push(`/login?next=${encodeURIComponent(`/booking?facility=${group}&date=${dateIso}`)}`);
+      } else {
+        toast.error(res.error);
+        router.refresh();
+      }
       throw new Error(res.error);
     }
-    setReceipt({ code: res.code, total: res.total });
-    setPicked({});
+    setReceipt({ code: res.code, total: res.total, byDesk: !byGcash });
+    pick({});
     setPaymentRef("");
   };
 
@@ -265,7 +306,16 @@ export default function BookingFlow({
   const timesLabel = items
     .map(({ facility, start }) => timeLabel(facility.id, start))
     .join(", ");
-  const canSend = blocks > 0 && !(paid && payMethod === "gcash" && !paymentRef.trim());
+  const byGcash = paid && payMethod === "gcash";
+  const refProblem = byGcash ? checkGcashRef(paymentRef) : null;
+  const canSend = blocks > 0 && !refProblem;
+  const limit = court ? limitReached(selections, court.id, held, role) : null;
+
+  // The form leaves when a request is sent, and focus with it: move it to the answer, so it is also read out.
+  const doneRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (receipt && settled) doneRef.current?.focus();
+  }, [receipt, settled]);
 
   return (
     <div className="shop-page booking-page">
@@ -279,7 +329,7 @@ export default function BookingFlow({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="court-aside__cut" src={CUT[group]} alt="" />
           <p className="court-aside__facts">
-            {first?.location}
+            {[...new Set(courts.map((c) => c.location))].join(", ")}
             <br />
             <strong>{first?.rate_php ? `₱${first.rate_php} per 2-hour block` : "Free for students and staff"}</strong>
           </p>
@@ -294,7 +344,7 @@ export default function BookingFlow({
             palette={WAVE[group]}
             revealedContent={shown && (
             <section className="sheet sheet--done" aria-labelledby="done-title">
-              <h2 id="done-title" className="display">{role === "admin" ? "Booked." : "Request sent."}</h2>
+              <h2 id="done-title" className="display" tabIndex={-1} ref={doneRef}>{role === "admin" ? "Booked." : "Request sent."}</h2>
               <p className="done-code">
                 Booking code <b>{shown.code}</b>
               </p>
@@ -302,7 +352,9 @@ export default function BookingFlow({
                 {role === "admin"
                   ? "The court is yours. Your pass is ready."
                   : shown.total > 0
-                    ? `Staff check your ${formatPhp(shown.total)} payment, then approve. Your pass appears in My bookings.`
+                    ? shown.byDesk
+                      ? `Pay ${formatPhp(shown.total)} at the facility desk within 48 hours, and before your block. Staff approve it, then your pass appears in My bookings.`
+                      : `Staff check your ${formatPhp(shown.total)} payment, then approve. Your pass appears in My bookings.`
                     : "Staff review it, usually the same day. Your pass appears in My bookings."}
               </p>
               <div className="done-actions">
@@ -318,9 +370,9 @@ export default function BookingFlow({
                   <legend><h2>Pick a court</h2></legend>
                   <div className="step__control">
                     <SegmentedControl label="Court" value={court?.id ?? ""} onChange={setCourtId} size="lg">
-                      {courts.map((c, i) => {
+                      {courts.map((c) => {
                         const n = (selections[c.id] ?? []).length;
-                        return <SegmentedControlItem key={c.id} value={c.id} label={`Court ${String.fromCharCode(65 + i)}${n ? ` · ${n}` : ""}`} />;
+                        return <SegmentedControlItem key={c.id} value={c.id} label={`${shortCourt(c.name)}${n ? ` · ${n}` : ""}`} />;
                       })}
                     </SegmentedControl>
                   </div>
@@ -350,7 +402,8 @@ export default function BookingFlow({
 
               <fieldset className="step">
                 <legend><h2>Pick a time</h2></legend>
-                <p className="step__hint">Each block is 2 hours. Pick one or more. Taken blocks update every few seconds.</p>
+                <p className="step__hint">Each block is 2 hours, up to 2 per court a day. Taken blocks update every few seconds.</p>
+                {limit && slots.length > 0 && <p className="step__limit" role="status">{limit}</p>}
                 {slots.length === 0 ? (
                   <p className="slots-empty">No blocks left on this day. Try another day.</p>
                 ) : (
@@ -396,25 +449,27 @@ export default function BookingFlow({
                   <legend><h2>Pay</h2></legend>
                   <div className="step__control">
                     <SegmentedControl label="Payment method" value={payMethod} onChange={(v) => setPayMethod(v as "desk" | "gcash")} size="lg">
-                      <SegmentedControlItem value="gcash" label="GCash" />
+                      <SegmentedControlItem value="gcash" label={gcashQr ? "GCash" : "GCash (coming soon)"} isDisabled={!gcashQr} />
                       <SegmentedControlItem value="desk" label="Pay at the desk" />
                     </SegmentedControl>
                   </div>
                   {payMethod === "gcash" ? (
                     <div className="pay-gcash">
-                      {/* shortcut: placeholder until the school's GCash QR image is provided */}
-                      <p className="pay-qr" role="img" aria-label="GCash QR code, coming soon">GCash QR coming soon</p>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      {gcashQr && <img className="pay-qr" src={gcashQr} alt="GCash QR code. Scan it in the GCash app to pay." />}
                       <LockInput
+                        ref={refInput}
                         label="GCash reference number"
                         description="From your GCash receipt. Staff check it before approving."
                         value={paymentRef}
                         onChange={(e) => setPaymentRef(e.target.value.slice(0, 80))}
+                        error={paymentRef.trim() ? (refProblem ?? undefined) : undefined}
                         inputMode="numeric"
                         required
                       />
                     </div>
                   ) : (
-                    <p className="pay-desk">Pay at the facility desk before your block. Staff approve after they see the payment.</p>
+                    <p className="pay-desk">Pay at the facility desk within 48 hours, and before your block. Staff approve after they see the payment. Requests not approved in time are cancelled.</p>
                   )}
                   {quote.discount > 0 && (
                     <p className="pay-desk">
@@ -435,7 +490,13 @@ export default function BookingFlow({
                         "Free"
                       )}
                       {blocks > 1 && ` · ${blocks} blocks`}
+                      {paid && (byGcash ? " by GCash" : " at the desk")}
                     </strong>
+                    {refProblem && (
+                      <button type="button" className="send__need" onClick={() => refInput.current?.focus()}>
+                        Add your GCash reference number
+                      </button>
+                    )}
                   </p>
                   <div className="send__slide dark">
                     <SlideToSend
@@ -452,13 +513,18 @@ export default function BookingFlow({
                     </SlideToSend>
                   </div>
                   <MediaTheme mode="dark">
-                    <Button
-                      variant="ghost"
-                      label="Send without sliding"
-                      isDisabled={!canSend || sending === "slide"}
-                      isLoading={sending === "tap"}
-                      onClick={() => void submit("tap").catch(() => {})}
-                    />
+                    {/* Two names, one button: a phone held sideways has no room for the slider (see shop.css). */}
+                    {(["Send without sliding", "Send request"] as const).map((label) => (
+                      <span key={label} className={label === "Send request" ? "send__short" : "send__plain"}>
+                        <Button
+                          variant="ghost"
+                          label={label}
+                          isDisabled={!canSend || sending === "slide"}
+                          isLoading={sending === "tap"}
+                          onClick={() => void submit("tap").catch(() => {})}
+                        />
+                      </span>
+                    ))}
                   </MediaTheme>
                 </div>
               )}

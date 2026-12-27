@@ -16,8 +16,8 @@ USP Reservations is a sports facility booking site for a school. Students and st
 - **Your pass.** A pending request shows its progress (sent, payment checked, staff approval, pass ready). An approved booking arrives as a box you open to reveal the QR code; "Save pass" downloads the whole pass as an image.
 - **Fair pricing.** Staff get 20% off; board members and facility staff book free. Prices are calculated in the database, never in the browser.
 - **No double bookings.** Postgres enforces it with an exclusion constraint, so two people can never hold the same court at the same time.
-- **Admin desk.** A request queue, an all-courts calendar, a form to block a court for maintenance, and an audit list.
-- **Check-in.** Staff scan the pass QR code, which opens a verify page for the booking.
+- **Admin desk.** A request queue that opens on what has waited longest, search by name, day or GCash reference, an all-courts calendar, a form to block a court for maintenance, and an audit list.
+- **Check-in.** Staff scan the pass QR code, which opens a verify page for the booking. A code that was already scanned says so, and a wrong check-in can be undone the same day.
 
 | Booking | Pass |
 |---|---|
@@ -75,6 +75,7 @@ npm run dev                 # http://localhost:3000
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | the anon or publishable key |
 | `NEXT_PUBLIC_SITE_URL` | where the site runs. QR codes link to `<site>/verify/<token>` |
 | `ALLOWED_EMAIL_DOMAIN` | optional, for example `usp.edu.ph`. Gives a friendly message on the sign-up form. Empty means anyone can sign up |
+| `GCASH_QR_SRC` | optional, the school's GCash QR image, for example `/gcash-qr.png` (put the file in `public/`). Without it the booking page shows GCash as coming soon and people pay at the desk |
 
 The app never uses the service-role key.
 

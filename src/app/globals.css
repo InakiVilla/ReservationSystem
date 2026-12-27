@@ -86,7 +86,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .table-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .table-heading h3 { margin: 0; font: 600 25px/1 var(--font-display), sans-serif; letter-spacing: -.04em; }
 .request-table { margin-top: 18px; }
-.request-row { display: grid; grid-template-columns: 1.12fr 1.15fr .68fr .7fr 95px; gap: 12px; padding: 13px 8px; align-items: center; border-top: 1px solid #e9e5dc; }
+.request-row { display: grid; grid-template-columns: 1.12fr 1.15fr .68fr .7fr 100px; gap: 12px; padding: 13px 8px; align-items: center; border-top: 1px solid #e9e5dc; }
 .request-row--header { padding-top: 0; border-top: 0; color: #847e74; font-size: 14px; font-weight: 600; }
 .request-row strong { font-size: 14px; }
 .request-row p { margin: 4px 0 0; color: var(--text-3); font-size: 14px; }
@@ -94,8 +94,8 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .admin-state { width: max-content; display: inline-block; padding: 5px 8px; background: #f5d49d; border-radius: 999px; font-size: 14px; font-weight: 600; }
 .admin-state--approved { background: #c7d9ff; }
 .admin-state--rejected { background: #ebc1b4; }
-.row-actions { display: flex; justify-content: flex-end; gap: 6px; }
-.approve-action, .reject-action { display: grid; place-items: center; width: 29px; height: 29px; border-radius: 7px; background: #fff; border: 1.5px solid var(--ink); color: var(--text-1); }
+.row-actions { display: flex; justify-content: flex-end; gap: 12px; }
+.approve-action, .reject-action { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: #fff; border: 1.5px solid var(--ink); color: var(--text-1); }
 .approve-action { background: var(--marigold); }
 .reject-action:hover { background: #d9603b; color: #fff; }
 .schedule-grid { display: grid; grid-template-columns: 1.1fr 1fr 1fr; margin-top: 18px; border: 1px solid #e4dfd5; border-bottom: 0; border-right: 0; }
@@ -110,7 +110,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 @media (max-width: 980px) {
 .admin-page { grid-template-columns: 210px 1fr; }
 .admin-content { padding: 38px 28px 60px; }
-.request-row { grid-template-columns: 1.1fr 1fr .6fr .65fr 72px; }
+.request-row { grid-template-columns: 1.1fr 1fr .6fr .65fr 100px; }
 .request-row p { font-size: 14px; }
 }
 @media (max-width: 680px) {

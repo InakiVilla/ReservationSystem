@@ -23,8 +23,8 @@ describe('doorState, for staff at the door', () => {
     const used = pass({ status: 'completed', bookingDate: '2026-12-26', checkedInAt: '2026-12-26T07:00:00Z' })
     expect(doorState(used, TODAY, true)).toBe('wrong-day')
   })
-  test('a pass checked in today reads as checked in', () => {
-    expect(doorState(pass({ status: 'completed', checkedInAt: '2026-12-27T07:00:00Z' }), TODAY, true)).toBe('checked')
+  test('a pass already checked in today reads as used, so a copy of the code cannot pass for a fresh one', () => {
+    expect(doorState(pass({ status: 'completed', checkedInAt: '2026-12-27T07:00:00Z' }), TODAY, true)).toBe('used')
   })
   test('a request that was never approved is invalid, whatever its day', () => {
     expect(doorState(pass({ status: 'pending', bookingDate: '2026-12-30' }), TODAY, true)).toBe('invalid')
@@ -32,6 +32,13 @@ describe('doorState, for staff at the door', () => {
   })
   test('an unknown QR code is invalid', () => {
     expect(doorState(null, TODAY, true)).toBe('invalid')
+  })
+})
+
+describe('doorState, for someone who is neither staff nor the owner', () => {
+  test('a pass they may not see is never called fake', () => {
+    // The database hides other people's passes, so to this account a real one looks missing.
+    expect(doorState(null, TODAY, false)).toBe('no-access')
   })
 })
 

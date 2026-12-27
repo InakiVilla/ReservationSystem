@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, useTransition } from "react";
-import { Ban, CalendarDays, Check, ClipboardCheck, Clock3, Search, X } from "lucide-react";
+import { Ban, CalendarDays, Check, ClipboardCheck, Clock3, Search, Undo2, X } from "lucide-react";
 import { AlertDialog } from "@astryxdesign/core/AlertDialog";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -12,14 +12,16 @@ import type { AuditEntry } from "@/lib/data/audit";
 import type { BlockView } from "@/lib/data/facilities";
 import type { AvailabilityRow, FacilityRow } from "@/lib/facility-summary";
 import { formatPhp, timeRangeLabel } from "@/lib/format";
-import type { PaymentStatus, QueueItem, ReservationStatus } from "@/lib/reservation-view";
+import { NO_ANSWER, noAnswer } from "@/lib/action-errors";
+import { FILTERS, STATE_LABEL, dayLabel, filterQueue, type QueueFilter } from "@/lib/queue";
+import type { PaymentStatus, QueueItem } from "@/lib/reservation-view";
 import type { BookingDate } from "@/lib/time";
 import BlockForm from "./block-form";
-import RejectDialog from "./reject-dialog";
+import NoteDialog from "./note-dialog";
 import CourtsCalendar from "./courts-calendar";
 import Pager from "@/components/Pager";
 import { ping, useLiveReservations } from "@/lib/live-reservations";
-import { adminCancelReservation, decideReservation, deleteBlock, setPaymentVerified } from "./actions";
+import { adminCancelReservation, decideReservation, deleteBlock, setPaymentVerified, undoCheckIn } from "./actions";
 
 const NAV = [
   { id: "overview", label: "Overview", Icon: ClipboardCheck },
@@ -27,17 +29,7 @@ const NAV = [
   { id: "calendar", label: "Courts calendar", Icon: Clock3 },
 ] as const;
 
-type FilterState = "All" | "Pending" | "Approved" | "Rejected";
-const FILTERS: FilterState[] = ["All", "Pending", "Approved", "Rejected"];
 const PAGE_SIZE = 10;
-
-const STATE_LABEL: Record<ReservationStatus, string> = {
-  pending: "Pending",
-  approved: "Approved",
-  rejected: "Rejected",
-  cancelled: "Cancelled",
-  completed: "Checked in",
-};
 
 const PAYMENT_LABEL: Record<PaymentStatus, string> = {
   not_required: "Not required",
@@ -57,14 +49,7 @@ const AUDIT_LABEL: Record<string, string> = {
   "block.delete": "Block removed",
   "reservation.expire": "Request expired",
   check_in: "Checked in",
-};
-
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-
-const dayLabel = (iso: string) => {
-  const [y, m, d] = iso.split("-").map(Number);
-  return `${WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}, ${MONTHS[m - 1]} ${d}`;
+  "check_in.undo": "Check-in undone",
 };
 
 const blockDay = (iso: string) =>
@@ -94,7 +79,7 @@ export default function AdminDesk({
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [filter, setFilter] = useState<FilterState>("All");
+  const [filter, setFilter] = useState<QueueFilter>("Pending");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [highlight, setHighlight] = useState<string | null>(null);
@@ -120,22 +105,20 @@ export default function AdminDesk({
     .filter(({ i }) => new Date(i.end).getTime() > nowMs)
     .sort((a, b) => a.i.start.localeCompare(b.i.start))[0];
 
-  const visible = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return queue.filter((r) => {
-      if (filter !== "All" && STATE_LABEL[r.status] !== filter) return false;
-      if (!q) return true;
-      return [r.code, r.userName, ...r.items.map((i) => i.facilityName)].some((v) => v.toLowerCase().includes(q));
-    });
-  }, [queue, filter, query]);
+  const visible = useMemo(() => filterQueue(queue, filter, query), [queue, filter, query]);
   const totalPages = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
   // A live refresh can shrink the list under the current page.
   const currentPage = Math.min(page, totalPages);
   const visiblePage = visible.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
+  const [rejecting, setRejecting] = useState<QueueItem | null>(null);
+  const [cancelling, setCancelling] = useState<QueueItem | null>(null);
+  // A paid court whose payment nobody has checked gets a second look before it becomes a pass.
+  const [unpaid, setUnpaid] = useState<{ r: QueueItem; origin: HTMLElement } | null>(null);
+
   const run = (task: () => Promise<{ ok: boolean; error?: string }>, success: string, onOk?: () => void) =>
     startTransition(async () => {
-      const res = await task();
+      const res = await task().catch(noAnswer);
       if (res.ok) {
         onOk?.();
         setNotice(success);
@@ -143,20 +126,26 @@ export default function AdminDesk({
         router.refresh();
       } else {
         toast.error(res.error ?? "Something went wrong. Try again.");
+        if (res.error === NO_ANSWER) return; // keep the page and an open note; a refresh would fail too
+        // Someone else handled it first, most likely: close the question and show how things stand now.
+        setRejecting(null);
+        setCancelling(null);
+        setUnpaid(null);
+        router.refresh();
       }
     });
+
+  /** Another booking with the same GCash reference: one receipt can't pay for two. */
+  const sameRef = (r: QueueItem) => queue.find((o) => o.id !== r.id && o.paymentRef && o.paymentRef.replace(/\s/g, "") === r.paymentRef?.replace(/\s/g, ""))?.code;
 
   const doApprove = (r: QueueItem, origin?: HTMLElement | null, onOk?: () => void) =>
     run(() => decideReservation(r.id, "approved"), `Approved ${r.code}.`, () => {
       onOk?.();
       if (origin?.isConnected) fireConfetti(origin);
     });
-  // A paid court whose payment nobody has checked gets a second look before it becomes a pass.
-  const [unpaid, setUnpaid] = useState<{ r: QueueItem; origin: HTMLElement } | null>(null);
   const approve = (r: QueueItem, origin: HTMLElement) =>
     r.totalPhp > 0 && r.paymentStatus !== "verified" ? setUnpaid({ r, origin }) : doApprove(r, origin);
 
-  const [rejecting, setRejecting] = useState<QueueItem | null>(null);
   const reject = (r: QueueItem) => setRejecting(r);
   const confirmReject = (note: string) => {
     if (!rejecting) return;
@@ -164,11 +153,10 @@ export default function AdminDesk({
     run(() => decideReservation(r.id, "rejected", note), `Rejected ${r.code}.`, () => setRejecting(null));
   };
 
-  const [cancelling, setCancelling] = useState<QueueItem | null>(null);
-  const confirmCancel = () => {
+  const confirmCancel = (note: string) => {
     if (!cancelling) return;
     const r = cancelling;
-    run(() => adminCancelReservation(r.id), `Cancelled ${r.code}. The block is open again.`, () => setCancelling(null));
+    run(() => adminCancelReservation(r.id, note), `Cancelled ${r.code}. The block is open again.`, () => setCancelling(null));
   };
 
   const pickRequest = (code: string) => {
@@ -219,7 +207,7 @@ export default function AdminDesk({
         <section className="admin-content">
           <header className="admin-content__header" data-reveal>
             <div><p className="eyebrow">{todayLabel}</p><h2 id="overview">Reservation desk</h2></div>
-            <div className="admin-search"><Search size={17} /><input aria-label="Search reservations" placeholder="Search reservation ID or name" value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} /></div>
+            <div className="admin-search"><Search size={17} /><input aria-label="Search reservations" placeholder="Name, ID, day or GCash ref" value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} /></div>
           </header>
           <p className="admin-notice">{notice}</p>
 
@@ -230,7 +218,7 @@ export default function AdminDesk({
           </div>
 
           <section id="requests" className="request-table-wrap">
-            <div className="table-heading"><div><h3>Requests to review</h3></div></div>
+            <div className="table-heading"><div><h3>Reservations</h3></div></div>
             <div className="reservation-filters" aria-label="Reservation status filters">
               {FILTERS.map((state) => (
                 <button key={state} className={filter === state ? "reservation-filter reservation-filter--active" : "reservation-filter"} onClick={() => { setFilter(state); setPage(1); }} aria-pressed={filter === state}>
@@ -242,14 +230,14 @@ export default function AdminDesk({
               <div className="request-row request-row--header"><span>Request</span><span>Facility &amp; time</span><span>Payment</span><span>Status</span><span>Action</span></div>
               {visiblePage.map((r) => (
                 <div className={highlight === r.code ? "request-row request-row--highlight" : "request-row"} key={r.id} id={`req-${r.code}`}>
-                  <div><strong>{r.userName || "Unnamed"}</strong><p>{r.code} · {r.userRole}</p></div>
+                  <div><strong>{r.userName || "Unnamed"}</strong><p>{r.code} · {r.userRole}</p><p>Sent {auditTime(r.createdAt)}</p></div>
                   <div>
                     <strong>{[...new Set(r.items.map((i) => i.facilityName))].join(", ")}</strong>
                     <p>{dayLabel(r.bookingDate)} · {r.items.map((i) => i.label).join(", ")}</p>
                   </div>
                   <div>
                     <span className="payment-label">{PAYMENT_LABEL[r.paymentStatus]}{r.totalPhp > 0 ? ` · ${formatPhp(r.totalPhp)}` : ""}</span>
-                    {r.paymentRef && <p className="payment-ref">GCash ref {r.paymentRef}</p>}
+                    {r.paymentRef && <p className="payment-ref">GCash ref {r.paymentRef}{sameRef(r) && `, also on ${sameRef(r)}`}</p>}
                     {(r.paymentStatus === "unpaid" || r.paymentStatus === "submitted") && r.status !== "rejected" && r.status !== "cancelled" && (
                       <button className="reservation-filter" disabled={pending} onClick={() => run(() => setPaymentVerified(r.id, true), `Payment verified for ${r.code}.`)}>Mark paid</button>
                     )}
@@ -265,29 +253,23 @@ export default function AdminDesk({
                         <button className="reject-action" disabled={pending} onClick={() => reject(r)} aria-label={`Reject ${r.code}`}><X size={17} /></button>
                       </>
                     )}
+                    {r.status === "completed" && r.bookingDate === today.iso && (
+                      <button className="reject-action" disabled={pending} onClick={() => run(() => undoCheckIn(r.id), `Check-in undone for ${r.code}.`)} aria-label={`Undo check-in for ${r.code}`} title="Undo check-in"><Undo2 size={17} /></button>
+                    )}
                     {r.status === "approved" && (
                       <button className="reject-action" disabled={pending} onClick={() => setCancelling(r)} aria-label={`Cancel ${r.code}`} title="Cancel booking"><Ban size={17} /></button>
                     )}
                   </div>
                 </div>
               ))}
-              {visible.length === 0 && <p className="filter-empty">No {filter.toLowerCase()} reservations match this view.</p>}
+              {visible.length === 0 && (
+                <p className="filter-empty">
+                  {query.trim() ? `No ${filter === "All" ? "" : `${filter.toLowerCase()} `}reservations match "${query.trim()}".` : filter === "Pending" ? "Nothing is waiting for a decision." : `No ${filter === "All" ? "" : `${filter.toLowerCase()} `}reservations yet.`}{" "}
+                  {query.trim() && filter !== "All" && <button className="reservation-filter" onClick={() => { setFilter("All"); setPage(1); }}>Search all reservations</button>}
+                </p>
+              )}
             </div>
             <Pager page={currentPage} totalPages={totalPages} onPage={setPage} />
-            <AlertDialog
-              isOpen={!!cancelling}
-              onOpenChange={(open) => !open && setCancelling(null)}
-              title={`Cancel ${cancelling?.code ?? "booking"}?`}
-              description={
-                cancelling && cancelling.paymentStatus === "verified"
-                  ? `The block opens for others again. ${cancelling.userName || "The requester"} already paid ${formatPhp(cancelling.totalPhp)}; refund them yourself. You can't undo this.`
-                  : "The block opens for others again. You can't undo this."
-              }
-              actionLabel="Cancel booking"
-              cancelLabel="Keep it"
-              onAction={confirmCancel}
-              isActionLoading={pending}
-            />
             <AlertDialog
               isOpen={!!unpaid}
               onOpenChange={(open) => !open && setUnpaid(null)}
@@ -303,13 +285,29 @@ export default function AdminDesk({
               onAction={() => unpaid && doApprove(unpaid.r, unpaid.origin, () => setUnpaid(null))}
               isActionLoading={pending}
             />
-            <RejectDialog
-              key={rejecting?.id ?? "none"}
-              code={rejecting?.code ?? ""}
+            <NoteDialog
+              key={`reject-${rejecting?.id ?? "none"}`}
+              title={`Reject ${rejecting?.code ?? "request"}?`}
+              subtitle="The block opens for others again."
+              actionLabel="Reject request"
               isOpen={!!rejecting}
               isLoading={pending}
               onClose={() => setRejecting(null)}
-              onReject={confirmReject}
+              onSubmit={confirmReject}
+            />
+            <NoteDialog
+              key={`cancel-${cancelling?.id ?? "none"}`}
+              title={`Cancel ${cancelling?.code ?? "booking"}?`}
+              subtitle={
+                cancelling && cancelling.paymentStatus === "verified"
+                  ? `The block opens for others again. ${cancelling.userName || "The requester"} already paid ${formatPhp(cancelling.totalPhp)}; refund them yourself. You can't undo this.`
+                  : "The block opens for others again. You can't undo this."
+              }
+              actionLabel="Cancel booking"
+              isOpen={!!cancelling}
+              isLoading={pending}
+              onClose={() => setCancelling(null)}
+              onSubmit={confirmCancel}
             />
           </section>
 

@@ -26,6 +26,7 @@ test('an admin approves a request and the student gets a QR pass', async ({ page
   await admin.goto('/admin')
   await admin.click(`button[aria-label="Approve ${code}"]`)
   await admin.getByRole('button', { name: 'Approve anyway' }).click() // basketball has a fee nobody has checked yet
+  await admin.getByRole('button', { name: /^Approved/ }).click() // the desk opens on what is still waiting
   await expect(admin.locator(`#req-${code} .admin-state`)).toHaveText('Approved')
 
   // The booking is for a later day, so at the door today the pass must be refused.
@@ -56,11 +57,18 @@ test('an admin checks a student in from the scanned link', async ({ page, browse
   await login(admin, USERS.admin)
   await admin.goto('/admin')
   await admin.click(`button[aria-label="Approve ${code}"]`)
+  await admin.getByRole('button', { name: /^Approved/ }).click() // the desk opens on what is still waiting
   await expect(admin.locator(`#req-${code} .admin-state`)).toHaveText('Approved')
 
   const token = await tokenFor(USERS.student, code)
   await admin.goto(`/verify/${token}`)
   await admin.click('button:has-text("Check in")')
   await expect(admin.locator('.door__done')).toBeVisible()
+
+  // The same code again, from a friend's screenshot say, must not look like a fresh check-in.
+  await admin.reload()
+  await expect(admin.getByRole('heading', { name: 'Already used' })).toBeVisible()
+  await admin.getByRole('button', { name: /Undo the check-in/ }).click()
+  await expect(admin.getByRole('button', { name: 'Check in', exact: true })).toBeVisible()
   await adminContext.close()
 })

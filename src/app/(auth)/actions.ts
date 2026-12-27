@@ -4,10 +4,11 @@ import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { isAuthRetryableFetchError } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
-import { checkEmail, checkPassword, safeNext, validateSignup } from '@/lib/auth/validate'
+import { checkEmail, checkName, checkPassword, safeNext, validateSignup } from '@/lib/auth/validate'
 import { siteUrl } from '@/lib/site-url'
 
-export type AuthState = { error?: string; notice?: string }
+/** `field` says which input an error belongs to; without it the form shows the error under the password. */
+export type AuthState = { error?: string; notice?: string; field?: 'fullName' | 'email' | 'password' }
 
 const text = (formData: FormData, key: string) => String(formData.get(key) ?? '')
 
@@ -35,8 +36,9 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
     password: text(formData, 'password'),
     fullName: text(formData, 'fullName').trim(),
   }
-  const problem = validateSignup(input, process.env.ALLOWED_EMAIL_DOMAIN)
-  if (problem) return { error: problem }
+  const domain = process.env.ALLOWED_EMAIL_DOMAIN
+  const problem = validateSignup(input, domain)
+  if (problem) return { error: problem, field: checkName(input.fullName) ? 'fullName' : checkEmail(input.email, domain) ? 'email' : 'password' }
 
   const supabase = await createClient()
   const { data, error } = await supabase.auth.signUp({
@@ -47,8 +49,12 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
       emailRedirectTo: await callbackUrl(safeNext(formData.get('next'))),
     },
   })
+  // Supabase only says this when email confirmation is off; with it on, the answer is the same for everyone.
+  if (error?.code === 'user_already_exists' || error?.code === 'email_exists') {
+    return { error: 'That email already has an account. Sign in, or reset your password.', field: 'email' }
+  }
   if (error) return { error: 'Could not create the account. Try again.' }
-  if (!data.session) return { notice: 'Check your email to confirm your account, then sign in.' }
+  if (!data.session) return { notice: 'Check your email to confirm your account, then sign in. No email? You may already have an account.' }
   redirect(safeNext(formData.get('next')))
 }
 

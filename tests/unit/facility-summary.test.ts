@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { openLabel, summarizeForCards, type AvailabilityRow, type FacilityRow } from '@/lib/facility-summary'
+import { dayOver, openLabel, summarizeForCards, type AvailabilityRow, type FacilityRow } from '@/lib/facility-summary'
 
 const fac = (slug: string, type: FacilityRow['type'], sort: number, rate: number | null, status: FacilityRow['status'] = 'available', location = 'Somewhere'): FacilityRow => ({
   id: slug,
@@ -18,7 +18,7 @@ const fac = (slug: string, type: FacilityRow['type'], sort: number, rate: number
 const facilities = [
   fac('basketball', 'basketball', 1, 180),
   fac('volleyball', 'volleyball', 2, 150),
-  fac('pickleball-1', 'pickleball', 3, 0, 'available', 'West Campus · Court A'),
+  fac('pickleball-1', 'pickleball', 3, 0, 'available', 'West Campus'),
   fac('pickleball-2', 'pickleball', 4, 0),
   fac('pickleball-3', 'pickleball', 5, 0),
   fac('football', 'football', 6, null, 'unavailable'),
@@ -52,7 +52,7 @@ describe('summarizeForCards', () => {
   test('pickleball merges three courts and sums open slots', () => {
     const p = cards[2]
     expect(p.openToday).toBe(3)
-    expect(p.location).toBe('West Campus · Court A')
+    expect(p.location).toBe('West Campus')
     expect(p.name).toBe('Pickleball Court')
   })
   test('rate labels', () => {
@@ -67,10 +67,24 @@ describe('summarizeForCards', () => {
   })
 })
 
+describe('dayOver', () => {
+  test('true once every block has started, so the page can offer the next day', () => {
+    expect(dayOver([row('basketball', 'past', 0), row('basketball', 'past', 1)], ['basketball'])).toBe(true)
+  })
+  test('false while a block is still ahead, even if it is taken', () => {
+    expect(dayOver([row('basketball', 'past', 0), row('basketball', 'booked', 1)], ['basketball'])).toBe(false)
+  })
+  test('looks only at the courts asked about, and a closed court is not "over"', () => {
+    expect(dayOver([row('basketball', 'past', 0), row('volleyball', 'open', 1)], ['basketball'])).toBe(true)
+    expect(dayOver([{ facility_id: 'football', slug: 'football', block_start: null, block_end: null, state: 'closed' }], ['football'])).toBe(false)
+  })
+})
+
 describe('openLabel', () => {
   test('wording', () => {
-    expect(openLabel(0)).toBe('Full today')
-    expect(openLabel(1)).toBe('1 open slot')
-    expect(openLabel(4)).toBe('4 open slots')
+    expect(openLabel(1, false)).toBe('1 open today')
+    expect(openLabel(4, false)).toBe('4 open today')
+    expect(openLabel(0, false)).toBe('Full today')
+    expect(openLabel(0, true)).toBe('Done for today')
   })
 })
