@@ -32,7 +32,7 @@ test.describe('before any script has loaded', () => {
     await page.goto('/')
     // A slow phone sits in this state for seconds, so nothing here may wait for JavaScript.
     await expect(page.locator('#hero-heading')).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Find a court' })).toBeVisible()
+    await expect(page.getByRole('main').getByRole('link', { name: 'Find a court' })).toBeVisible()
     await expect(page.locator('.hero-court__actions')).toHaveCSS('opacity', '1')
     await expect(page.locator('.shop-header')).toHaveCSS('opacity', '1')
   })

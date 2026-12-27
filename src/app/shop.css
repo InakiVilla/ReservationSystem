@@ -15,12 +15,14 @@
   --ink: #17191f;
   --ink-2: #555c6e;
   --peri: #6a94ea;
+  --seal: #1f1d60;
   --gold: #f8c220;
   --ring: #3552b9;
   --font-display: var(--font-ui);
   --field: var(--peri);
   --on: var(--ink);
   --ease: cubic-bezier(.16, 1, .3, 1);
+  --spring: linear(0, .5 12%, 1.12 28%, .96 45%, 1.02 62%, 1);
   --ui: var(--font-ui), "Plus Jakarta Sans", sans-serif;
   --wrap: 1240px;
   --gutter: clamp(16px, 4vw, 48px);
@@ -122,27 +124,31 @@ body { overflow-x: clip; font-family: var(--ui); font-weight: 500; color: var(--
 .grow-cut { position: fixed; z-index: 36; pointer-events: none; filter: drop-shadow(0 24px 28px rgba(0, 0, 0, .22)); }
 .page-cover { background: var(--page); border-top: 0; visibility: hidden; }
 
-/* Footer: one light tile at the bottom of the page */
-.shop-footer { color: var(--ink); padding: 0 var(--gutter) var(--gutter); }
-.shop-footer > :not(.foot-key) { max-width: var(--wrap); margin-inline: auto; background: var(--surface); padding-inline: clamp(24px, 3vw, 40px); }
-.shop-footer > :nth-child(2) { border-radius: var(--r) var(--r) 0 0; }
-.shop-footer > :last-child { border-radius: 0 0 var(--r) var(--r); }
-.foot-key { display: none; }
-.foot-key span { background: var(--field); }
-.foot-main { display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)); gap: 32px; padding-block: 56px 40px; }
-.foot-brand { display: flex; gap: 14px; align-items: flex-start; }
-.foot-brand img { width: 52px; height: 52px; }
-.foot-brand strong { display: block; font-size: 20px; margin-bottom: 6px; }
-.foot-brand p { margin: 0; color: var(--ink-2); font-size: 16px; line-height: 1.5; max-width: 30ch; }
-.foot-col h2 { margin: 0 0 14px; font-size: 16px; font-weight: 700; color: var(--ink); }
-.foot-col ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.foot-col a, .foot-col span { color: var(--ink-2); text-decoration: none; font-size: 16px; font-weight: 500; }
+/* Footer: off-white edge to edge, every word in the seal's blue, and the name as wide as the screen */
+.shop-footer { overflow: clip; padding: clamp(48px, 6vw, 88px) var(--gutter) clamp(20px, 2.4vw, 36px); border-radius: var(--r) var(--r) 0 0; background: var(--surface); color: var(--seal); }
+.shop-footer p { margin: 0; color: inherit; }
+.foot-main { display: grid; grid-template-columns: minmax(0, 1fr) repeat(2, max-content); gap: 40px clamp(48px, 7vw, 112px); }
+.foot-lead { display: grid; gap: 20px; align-content: start; justify-items: start; }
+.foot-lead p { max-width: 44ch; font-size: 17px; line-height: 1.5; }
+.foot-cta { color: inherit; font-size: clamp(46px, 6vw, 88px); text-decoration: underline; text-decoration-thickness: .055em; text-underline-offset: .13em; }
+.foot-col h2 { margin: 0 0 14px; font-size: 16px; font-weight: 700; color: inherit; }
+.foot-col ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; font-size: 16px; }
+.foot-col a, .foot-legal a { color: inherit; text-decoration: none; }
 /* WCAG 2.2 target size: 24px tall at least. */
-.foot-col a { display: inline-flex; align-items: center; min-height: 24px; }
-.foot-col a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: .25em; }
-.foot-col i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(23, 25, 31, .12); background: var(--field); margin-right: 10px; }
-.foot-legal { border-top: 1px solid var(--line); padding-block: 20px 28px; color: var(--ink-2); font-size: 16px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; }
-.foot-legal p { margin: 0; font-size: 16px; }
+.foot-col a, .foot-legal a { display: inline-flex; align-items: center; min-height: 24px; }
+.foot-legal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 32px; margin-top: clamp(48px, 7vw, 104px); font-size: 16px; }
+.foot-legal p { font-size: 16px; }
+/* Font sizes are the share of the line's width that makes these exact letters fill it. */
+.shop-footer .foot-name { container-type: inline-size; display: flex; margin-top: clamp(24px, 3vw, 44px); cursor: default; user-select: none; }
+.foot-name__word { display: flex; font-weight: 800; font-size: 12.14cqi; line-height: .8; }
+.foot-name__word + .foot-name__word { margin-left: .2em; }
+.foot-name__letter + .foot-name__letter { margin-left: -.03em; }
+.foot-name i { display: block; font-style: normal; }
+@media (max-width: 680px) {
+  .shop-footer .foot-name { flex-direction: column; gap: 14px; }
+  .foot-name__word { font-size: 50.9cqi; }
+  .foot-name__word + .foot-name__word { margin-left: 0; font-size: 16.45cqi; }
+}
 
 /* Booking: the court's color holds the aside; the sheet sits on the page */
 .booking { display: grid; grid-template-columns: 40vw minmax(0, 1fr); min-height: calc(100vh - var(--head)); overflow-x: clip; }
@@ -290,7 +296,7 @@ body { overflow-x: clip; font-family: var(--ui); font-weight: 500; color: var(--
   .mine { grid-template-columns: 1fr; padding-top: 40px; }
   .hours__grid { grid-template-columns: 1fr; }
   .foot-main { grid-template-columns: 1fr 1fr; }
-  .foot-brand { grid-column: 1 / -1; }
+  .foot-lead { grid-column: 1 / -1; }
   .row { grid-template-columns: 40px minmax(0, 1fr) auto; }
   .row > :nth-child(3) { grid-column: 2; }
   .row > :nth-child(4) { grid-column: 3; grid-row: 1; }
@@ -478,7 +484,6 @@ body { overflow-x: clip; font-family: var(--ui); font-weight: 500; color: var(--
 .slot > span { padding: 5px 12px; border-radius: 999px; background: var(--tile-2); }
 .slot.is-taken > span { background: #e6e8ee; color: var(--ink-2); }
 .slot.is-last > span { background: #f3e4bd; color: #5c3f00; }
-.foot-col span:has(> i) { display: inline-flex; align-items: baseline; }
 
 /* Booking takes the court's color end to end: page, header and aside are one field; the sheet floats on it. */
 html[data-court] body, html[data-court] .booking-page { background: var(--field); }
@@ -584,8 +589,19 @@ html[data-court] .court-aside { background: transparent; }
   .rows .row:hover, .admin-shell .request-row:not(.request-row--header):hover { background: rgba(200, 216, 251, .35); }
   .admin-nav__item:hover:not(.admin-nav__item--active) { transform: translateX(4px); }
   .reservation-filter:hover { transform: translateY(-2px); }
-  .foot-col a { background: linear-gradient(currentColor, currentColor) 0 100% / 0 1.5px no-repeat; transition: background-size .35s var(--ease), color .3s; }
-  .foot-col a:hover { background-size: 100% 1.5px; text-decoration: none; }
+  .foot-cta { transition: text-underline-offset .35s var(--ease); }
+  .foot-cta:hover { text-underline-offset: .2em; }
+  :is(.foot-col, .foot-legal) a { background: linear-gradient(currentColor, currentColor) 0 100% / 0 1.5px no-repeat; transition: background-size .35s var(--ease); }
+  :is(.foot-col, .foot-legal) a:hover { background-size: 100% 1.5px; }
+  /* The footer name breaks apart: the letter under the pointer jumps, two on each side make room, then all spring back. */
+  .foot-name i { transition: translate .9s var(--spring), rotate .9s var(--spring); }
+  .foot-name__letter:is(:hover, :hover + *, :hover + * + *, :has(+ :hover), :has(+ * + :hover)) > i { transition: translate .4s var(--ease), rotate .4s var(--ease); }
+  .foot-name__letter:hover > i { translate: 0 -.2em; rotate: -10deg; }
+  .foot-name__letter:nth-child(even):hover > i { rotate: 12deg; }
+  .foot-name__letter:hover + * > i { translate: .11em .07em; rotate: 9deg; }
+  .foot-name__letter:hover + * + * > i { translate: .05em -.05em; rotate: -4deg; }
+  .foot-name__letter:has(+ :hover) > i { translate: -.11em .05em; rotate: -8deg; }
+  .foot-name__letter:has(+ * + :hover) > i { translate: -.05em -.06em; rotate: 5deg; }
   .court-shots, .mine-empty, .hours__table, .notes { transition: transform .4s var(--ease); }
   .send { animation: send-in .5s var(--ease); }
   @keyframes send-in { from { transform: translateY(24px); opacity: 0; } }
