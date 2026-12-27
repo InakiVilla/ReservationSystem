@@ -11,7 +11,7 @@ USP Reservations is a sports facility booking site for a school. Students and st
 ## Features
 
 - **Find a court.** Four court tiles, each with the rate and how many blocks are open today. A tile grows into its booking page, and the page shrinks back into the tile when you leave.
-- **Book in blocks.** Pick a court, a day (drag the day strip or use the arrow) and one or more two-hour blocks. Booking is live: a slot someone else is holding shows as held straight away.
+- **Book in blocks.** Pick a court, a day (drag the day strip or use the arrow) and one or more two-hour blocks. The times refresh on their own: a slot someone else takes shows as held within about 10 seconds.
 - **See the court.** A box of court photos under the booking form: tap a photo to zoom, tap again for full screen.
 - **Your pass.** A pending request shows its progress (sent, payment checked, staff approval, pass ready). An approved booking arrives as a box you open to reveal the QR code; "Save pass" downloads the whole pass as an image.
 - **Fair pricing.** Staff get 20% off; board members and facility staff book free. Prices are calculated in the database, never in the browser.
@@ -35,7 +35,7 @@ The previous interface is kept on the `archive/old-ui` branch (tag `old-ui-2026-
 
 ## Design
 
-Soft and light, after a pastel dashboard look: a periwinkle-to-mint page, light tiles with 28px corners and no borders, pill buttons, and one near-black accent. The landing keeps its blue "Book Your Court" poster and GSAP intro.
+Soft and light, after a pastel dashboard look: a periwinkle-to-mint page, light tiles with 28px corners and no borders, pill buttons, and one near-black accent. The landing keeps its blue "Book Your Court" poster, with an intro done in CSS so it never waits for scripts.
 
 - One typeface, Plus Jakarta Sans, for every word, the hero headline included.
 - Components and theme are [Astryx](https://www.npmjs.com/package/@astryxdesign/core) (theme `usp` in `themes/usp`, light mode only). Page styles live in `src/app/shop.css`.

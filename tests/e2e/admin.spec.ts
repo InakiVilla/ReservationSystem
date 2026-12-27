@@ -25,7 +25,13 @@ test('an admin approves a request and the student gets a QR pass', async ({ page
   await login(admin, USERS.admin)
   await admin.goto('/admin')
   await admin.click(`button[aria-label="Approve ${code}"]`)
+  await admin.getByRole('button', { name: 'Approve anyway' }).click() // basketball has a fee nobody has checked yet
   await expect(admin.locator(`#req-${code} .admin-state`)).toHaveText('Approved')
+
+  // The booking is for a later day, so at the door today the pass must be refused.
+  await admin.goto(`/verify/${await tokenFor(USERS.student, code)}`)
+  await expect(admin.getByRole('heading', { name: 'Not today' })).toBeVisible()
+  await expect(admin.getByRole('button', { name: 'Check in' })).toHaveCount(0)
   await adminContext.close()
 
   await page.goto('/passes')

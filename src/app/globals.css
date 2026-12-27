@@ -239,5 +239,23 @@ button.schedule-slot { border: 0; border-right: 1px solid var(--line); border-bo
 .hero-court__ball--volleyball { width: 66vw; right: -16vw; bottom: -14vw; }
 }
 @media (prefers-reduced-motion: no-preference) {
-.hero-court[data-intro="pending"] :is(.hero-court__ball, .hero-court__title, .hero-court__actions) { visibility: hidden; }
+/* The intro. Every fill is "backwards", so with no script, or once it ends, things simply sit where they are laid out. */
+.hero-court__ball { animation: hero-fly 1.6s cubic-bezier(.16, 1, .3, 1) backwards; }
+.hero-court__ball img { animation: hero-drift 3.2s ease-in-out 1.8s infinite alternate; }
+.hero-court__ball--basketball { --from: -55vw -60vh; --spin: -160deg; }
+.hero-court__ball--pball { --from: 55vw -60vh; --spin: 120deg; animation-delay: .12s; }
+.hero-court__ball--paddle { --from: -55vw 60vh; --spin: -90deg; animation-delay: .24s; }
+.hero-court__ball--volleyball { --from: 55vw 60vh; --spin: 180deg; animation-delay: .36s; }
+.hero-court__ball:is(.hero-court__ball--pball, .hero-court__ball--volleyball) img { --drift: 14px; --tilt: -3deg; animation-duration: 3.8s; }
+.hero-word { display: inline-block; clip-path: inset(-.1em); }
+.hero-word > span { display: inline-block; animation: hero-word 1s cubic-bezier(.16, 1, .3, 1) .2s backwards; }
+.hero-word:nth-of-type(2) > span { animation-delay: .3s; }
+.hero-word:nth-of-type(3) > span { animation-delay: .4s; }
+.hero-court__actions { animation: hero-rise .7s cubic-bezier(.16, 1, .3, 1) .6s backwards; }
+.home-page:has(.hero-court) .shop-header { animation: hero-fade .8s ease-out .9s backwards; }
+@keyframes hero-fly { from { translate: var(--from); rotate: var(--spin); scale: .5; } }
+@keyframes hero-drift { to { translate: 0 var(--drift, -14px); rotate: var(--tilt, 3deg); } }
+@keyframes hero-word { from { translate: 0 125%; rotate: 4deg; } }
+@keyframes hero-rise { from { translate: 0 24px; opacity: 0; } }
+@keyframes hero-fade { from { opacity: 0; } }
 }

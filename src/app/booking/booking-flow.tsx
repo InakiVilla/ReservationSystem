@@ -19,7 +19,8 @@ import { gsap, MOTION_OK } from "@/components/motion/gsap";
 import { clearGrow, markLeftCourt } from "@/components/motion/court-grow";
 import type { AvailabilityRow, FacilityGroup, FacilityRow } from "@/lib/facility-summary";
 import { formatPhp } from "@/lib/format";
-import { openPicks } from "@/lib/booking-picks";
+import { closedPicks, openPicks } from "@/lib/booking-picks";
+import { useLiveAvailability } from "@/lib/live-availability";
 import { priceQuote, type UserRole } from "@/lib/pricing";
 import { GENERIC } from "@/lib/action-errors";
 import { TZ, type BookingDate } from "@/lib/time";
@@ -58,7 +59,7 @@ export default function BookingFlow({
   dateIso,
   initialGroup,
   facilities,
-  availability,
+  availability: initialAvailability,
 }: {
   role: UserRole;
   dates: BookingDate[];
@@ -75,10 +76,23 @@ export default function BookingFlow({
   const [courtId, setCourtId] = useState<string>(courts[0]?.id ?? "");
   // facility id -> picked block start times (ISO); picks someone else has since taken drop out.
   const [picked, setPicked] = useState<Record<string, string[]>>({});
-  const selections = openPicks(picked, availability);
   const [payMethod, setPayMethod] = useState<"desk" | "gcash">("desk");
   const [paymentRef, setPaymentRef] = useState("");
   const [receipt, setReceipt] = useState<Receipt | null>(null);
+  const timeLabel = (facilityId: string, start: string) => {
+    const name = facilities.find((f) => f.id === facilityId)?.name ?? "";
+    return `${clock(start).join(" ")}${group === "pickleball" ? ` (${name.replace(/^.* /, "Court ")})` : ""}`;
+  };
+  const availability = useLiveAvailability(initialAvailability, dateIso, !!sending || !!receipt, (before, after) => {
+    // A picked block closed while this page was open: let go of the pick, and say so.
+    const closed = closedPicks(openPicks(picked, before), after);
+    if (closed.length === 0) return;
+    const times = closed.map((c) => timeLabel(c.facilityId, c.start)).join(", ");
+    toast.error(`${times} ${closed.length === 1 ? "is" : "are"} no longer open. Pick another time.`);
+    const gone = new Set(closed.map((c) => `${c.facilityId}|${c.start}`));
+    setPicked((prev) => Object.fromEntries(Object.entries(prev).map(([id, picks]) => [id, picks.filter((start) => !gone.has(`${id}|${start}`))])));
+  });
+  const selections = openPicks(picked, availability);
   const sendRef = useRef<HTMLDivElement>(null);
   // The done sheet keeps the last receipt while the wave carries it back out.
   const [shown, setShown] = useState<Receipt | null>(null);
@@ -249,7 +263,7 @@ export default function BookingFlow({
   const cap = (s: string) => s.charAt(0) + s.slice(1).toLowerCase();
   const dayLabel = `${cap(chosenDate.day)} ${chosenDate.date} ${cap(chosenDate.month)}`;
   const timesLabel = items
-    .map(({ facility, start }) => `${clock(start).join(" ")}${isPickleball ? ` (${facility.name.replace(/^.* /, "Court ")})` : ""}`)
+    .map(({ facility, start }) => timeLabel(facility.id, start))
     .join(", ");
   const canSend = blocks > 0 && !(paid && payMethod === "gcash" && !paymentRef.trim());
 
@@ -336,7 +350,7 @@ export default function BookingFlow({
 
               <fieldset className="step">
                 <legend><h2>Pick a time</h2></legend>
-                <p className="step__hint">Each block is 2 hours. Pick one or more. Taken blocks update live.</p>
+                <p className="step__hint">Each block is 2 hours. Pick one or more. Taken blocks update every few seconds.</p>
                 {slots.length === 0 ? (
                   <p className="slots-empty">No blocks left on this day. Try another day.</p>
                 ) : (

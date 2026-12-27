@@ -1,7 +1,8 @@
 import seal from "@/assets/web/uspf-seal.png";
 import { requireUser } from "@/lib/auth/dal";
 import { getByToken } from "@/lib/data/reservations";
-import { TZ } from "@/lib/time";
+import { doorState } from "@/lib/door-state";
+import { TZ, manilaToday } from "@/lib/time";
 import CheckInButton from "./check-in-button";
 
 export const metadata = { title: "Check pass", robots: { index: false } };
@@ -23,22 +24,21 @@ export default async function VerifyPage({ params }: PageProps<"/verify/[token]"
   const user = await requireUser(`/verify/${token}`);
   const r = await getByToken(token);
 
-  const state = !r ? "invalid" : r.checkedInAt ? "checked" : r.status === "approved" ? "valid" : "invalid";
   const group = r ? groupOf(r.items[0]?.facilityName ?? "") : "basketball";
-  // Only staff get the green "Valid": a guest's own screen (or a screenshot of it) must not pass for a check at the door.
   const isStaff = user.role === "admin";
-  const shown = state === "valid" && !isStaff ? "owner" : state;
-  const word = { valid: "Valid", owner: "Your pass", checked: "In", invalid: r ? "Not approved" : "Not valid" }[shown];
+  const state = doorState(r, manilaToday(), isStaff);
+  const refused = state === "invalid" || state === "wrong-day";
+  const word = { valid: "Valid", owner: "Your pass", checked: "In", "wrong-day": "Not today", invalid: r ? "Not approved" : "Not valid" }[state];
 
   return (
-    <div className="shop-page door-page" data-court={state === "invalid" ? undefined : group} data-state={shown}>
+    <div className="shop-page door-page" data-court={refused ? undefined : group} data-state={state}>
       <main className="door">
         <p className="door__top">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={seal.src} alt="" />
           USP Reservations · Door check
         </p>
-        {state !== "invalid" && (
+        {!refused && (
           // eslint-disable-next-line @next/next/no-img-element
           <img className="door__cut" src={CUT[group]} alt="" />
         )}
@@ -55,6 +55,11 @@ export default async function VerifyPage({ params }: PageProps<"/verify/[token]"
                 ))}
                 <p>{day.format(new Date(`${r.bookingDate}T00:00:00Z`))}</p>
                 <p>Booking {r.code}</p>
+                {state === "wrong-day" && (
+                  <p>
+                    <strong>This pass is for another day. Do not let them in on it today.</strong>
+                  </p>
+                )}
                 {state === "invalid" && (
                   <p>
                     <strong>
@@ -68,8 +73,8 @@ export default async function VerifyPage({ params }: PageProps<"/verify/[token]"
             <p className="door__facts">This QR code does not match any booking. Ask them to open their pass in My bookings.</p>
           )}
         </div>
-        {state === "valid" && isStaff && <CheckInButton token={token} />}
-        {shown === "owner" && <p className="door__note">This screen is not your ticket. At the desk, staff scan the QR code on your pass with their own phone.</p>}
+        {state === "valid" && <CheckInButton token={token} />}
+        {state === "owner" && <p className="door__note">This screen is not your ticket. At the desk, staff scan the QR code on your pass with their own phone.</p>}
         {state === "checked" && r?.checkedInAt && <p className="door__done">Checked in · {hm.format(new Date(r.checkedInAt))}</p>}
       </main>
     </div>
