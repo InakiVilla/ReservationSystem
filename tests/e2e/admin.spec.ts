@@ -35,8 +35,9 @@ test('an admin approves a request and the student gets a QR pass', async ({ page
   await adminContext.close()
 
   await page.goto('/passes')
-  await expect(page.locator('.pass-intro')).toContainText(/booked/i)
-  await expect(page.locator('.plate img')).toHaveAttribute('src', /^data:image\/svg\+xml/)
+  // Visible only: while the page streams in, Next keeps a hidden second copy for a moment.
+  await expect(page.locator('.pass-intro:visible')).toContainText(/booked/i)
+  await expect(page.locator('.plate img:visible')).toHaveAttribute('src', /^data:image\/svg\+xml/)
 })
 
 test('an admin checks a student in from the scanned link', async ({ page, browser }) => {
